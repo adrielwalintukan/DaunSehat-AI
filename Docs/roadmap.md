@@ -17,7 +17,6 @@ Setiap milestone dikerjakan lewat Issue + PR ke `development`, seperti DentaVisi
 
 | Keputusan | Kapan diputuskan |
 |---|---|
-| Dataset padi yang dipakai dan kelas padi final | M1, setelah cek lisensi dan kualitas data |
 | Target akurasi lapangan final | M1, setelah training pertama |
 | EfficientNet-B0 atau MobileNetV3 (bila B0 > 1 detik di HP) | M2, setelah uji di HP sungguhan |
 | Nama produk final (sementara "DaunSehat AI") | Sebelum M7 |
