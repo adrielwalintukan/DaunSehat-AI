@@ -8,7 +8,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 
 | Milestone | Status |
 |---|---|
-| M0 Fondasi (docs, repo, CI) | Berjalan: dokumen desain selesai, skeleton `web/` + `supabase/` + `training/` dan CI (#1) |
+| M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
 | M1 Training model di Colab | Belum mulai |
 | M2 Web scan & hasil (inferensi di browser) | Belum mulai |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
@@ -48,6 +48,7 @@ Beda utama dengan DentaVision AI: **tidak ada server inferensi Python.** Model k
 | [Docs/architecture.md](Docs/architecture.md) | Keputusan utama, struktur repo, alur data, skema DB, RLS, offline, testing |
 | [Docs/model-training.md](Docs/model-training.md) | Dataset, kelas, pipeline Colab, metrik target, export ONNX |
 | [Docs/ai-design.md](Docs/ai-design.md) | Prompt Gemini, guardrail pestisida, kuota |
+| [Docs/design-system.md](Docs/design-system.md) | Konsep "Buku Lapangan", aturan anti-AI-slop, token, tipografi, komponen, gerak, halaman |
 | [Docs/security-privacy.md](Docs/security-privacy.md) | Data yang disimpan, privasi lokasi, ancaman & mitigasi |
 | [Docs/roadmap.md](Docs/roadmap.md) | Milestone M0 sampai M7, keputusan yang masih terbuka |
 
