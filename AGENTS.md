@@ -24,6 +24,7 @@ Task → cek branch & sinkron dengan development → cari milestone + Issue + US
 | `Docs/architecture.md` | Keputusan utama, struktur repo, kontrak model, Route Handler, skema DB, RLS, offline, testing |
 | `Docs/model-training.md` | Dataset, kelas, pipeline Colab, target metrik |
 | `Docs/ai-design.md` | Prompt Gemini, guardrail pestisida, kuota |
+| `Docs/design-system.md` | Aturan anti-AI-slop, token, tipografi, komponen, gerak. Wajib dibaca sebelum pekerjaan UI |
 | `Docs/security-privacy.md` | Data, privasi lokasi, ancaman |
 | `Docs/roadmap.md` | Milestone, keputusan terbuka |
 
