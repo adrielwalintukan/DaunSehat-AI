@@ -8,7 +8,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 
 | Milestone | Status |
 |---|---|
-| M0 Fondasi (docs, repo, CI) | Berjalan: dokumen desain selesai, kode belum ada |
+| M0 Fondasi (docs, repo, CI) | Berjalan: dokumen desain selesai, skeleton `web/` + `supabase/` + `training/` dan CI (#1) |
 | M1 Training model di Colab | Belum mulai |
 | M2 Web scan & hasil (inferensi di browser) | Belum mulai |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
@@ -53,4 +53,19 @@ Beda utama dengan DentaVision AI: **tidak ada server inferensi Python.** Model k
 
 ## Menjalankan di komputer sendiri
 
-Belum ada kode. Bagian ini diisi di M2.
+Perintah untuk **Windows PowerShell**, dari folder root proyek. Prasyarat: Git dan Node.js 22 (sama dengan CI). Test database (pgTAP) butuh Docker + Supabase CLI; tanpa keduanya, test itu cukup dijalankan di CI.
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Pemeriksaan yang sama dengan CI:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
