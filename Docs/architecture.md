@@ -1,0 +1,154 @@
+# Architecture
+
+## 1. Gambaran
+
+```mermaid
+flowchart LR
+  C[Colab: PyTorch + timm] -->|export ONNX int8| H[(HF Hub: model repo)]
+  B[Browser / PWA] -->|unduh model, di-cache SW| H
+  B -->|onnxruntime-web di Web Worker| B
+  B -->|HTTPS| W[web: Route Handler Next.js]
+  W -->|validasi daun, insight, chat| G[Gemini API]
+  W -->|Auth, DB, Storage| S[(Supabase)]
+```
+
+- Inferensi berjalan **di browser**. Server tidak pernah menjalankan model.
+- Browser tidak pernah memanggil Gemini langsung. Semua lewat Route Handler (BFF) yang memegang secret, memeriksa sesi, dan menegakkan kuota. Pola ini sama dengan DentaVision AI.
+- Browser memanggil Supabase langsung hanya untuk Auth dan query yang dilindungi RLS; operasi yang butuh kuota atau validasi (simpan scan, insight, chat) lewat Route Handler.
+
+## 2. Keputusan utama
+
+| Keputusan | Alasan | Konsekuensi |
+|---|---|---|
+| Klasifikasi (bukan deteksi kotak) | Label klasifikasi sudah tersedia dalam jumlah besar; dataset dengan bounding box daun sakit kecil (pengalaman DentaVision: mAP50 0,33) | Satu foto = satu prediksi. Pengguna diminta memotret satu daun |
+| Inferensi di browser, tanpa server Python | EfficientNet-B0 int8 sekitar 6 MB cukup ringan; offline jadi mungkin; tidak ada HF Space yang tidur (cold start); foto tidak keluar dari HP untuk dianalisis | Hasil prediksi datang dari klien, jadi tidak bisa dipercaya penuh oleh server (lihat §6 dan [security-privacy.md](security-privacy.md)) |
+| CAM, bukan Grad-CAM | EfficientNet berakhir dengan global average pooling + satu layer linear. Untuk arsitektur ini Grad-CAM sama dengan CAM (beda skala saja), dan CAM tidak butuh gradien, jadi bisa dihitung di browser dari output ONNX | Model ONNX punya dua output: `logits` dan `features` |
+| Supabase, Next.js, Gemini sama dengan DentaVision | Pola auth, RLS, kuota atomik, dan Route Handler Gemini bisa dipakai ulang | Satu bahasa (TypeScript) untuk semua logika aplikasi |
+| Service worker ditulis tangan (`public/sw.js`) | Kebutuhannya kecil (cache app shell, model, kartu penyakit); plugin PWA untuk Next.js 16 + Turbopack masih perlu dicek kecocokannya | Strategi cache dikelola sendiri dan diuji manual di M6 |
+| MapLibre GL + tile OpenFreeMap | Gratis, tanpa API key | Ketersediaan dan batas pemakaian OpenFreeMap perlu dicek ulang di M5 |
+
+## 3. Struktur repo
+
+```text
+training/
+  daunsehat_train.ipynb    notebook Colab: data → train → eval → export
+  class_catalog.json       sumber kebenaran kelas (id, key, tanaman, nama ID/EN)
+  README.md                cara menjalankan di Colab
+web/
+  public/sw.js             service worker
+  public/manifest.webmanifest
+  src/app/                 halaman & Route Handler (src/app/api/*)
+  src/features/scan/       kamera, crop, worker inferensi, heatmap, kartu hasil
+  src/features/insight/    insight streaming
+  src/features/chat/
+  src/features/fields/     lahan & riwayat
+  src/features/map/        peta sebaran
+  src/features/offline/    antrean IndexedDB + sinkronisasi
+  src/lib/                 env (Zod), supabase, gemini, quota, grid, i18n
+  messages/id.json, en.json
+supabase/
+  migrations/*.sql
+  tests/*.test.sql         pgTAP
+Docs/
+.github/
+```
+
+`training/class_catalog.json` disalin ke `web/src/features/scan/class-catalog.json` lewat skrip, dan CI memeriksa keduanya identik, sehingga urutan kelas di model dan di web tidak bisa berbeda.
+
+## 4. Inferensi di browser
+
+### 4.1 Kontrak model
+
+| | Nilai |
+|---|---|
+| Input `image` | `float32 [1, 3, 224, 224]`, RGB, dinormalisasi mean/std ImageNet |
+| Output `logits` | `float32 [1, N]`, N = jumlah kelas di `class_catalog.json` |
+| Output `features` | `float32 [1, C, 7, 7]`, peta fitur sebelum pooling (C = 1280 untuk EfficientNet-B0) |
+| Bobot klasifier | `classifier.json`: matriks `[N, C]` + bias, dipakai untuk CAM |
+| Metadata | `model_card.json`: versi, sha256, metrik, ambang "Tidak yakin" |
+
+Versi model ditulis `effnetb0-int8@<sha256-8>` dan disimpan bersama setiap scan.
+
+### 4.2 Alur
+
+1. Foto dari kamera/galeri → crop persegi oleh pengguna → resize 224 px di canvas.
+2. Web Worker memuat model sekali (`onnxruntime-web`, WebGPU bila tersedia, fallback WASM) lalu menjalankan inferensi.
+3. Softmax → 3 kelas teratas. Bila teratas < ambang, status "Tidak yakin".
+4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → upscale → colormap di canvas.
+5. Kartu penyakit statis ditampilkan dari `class-catalog.json` (tersedia offline).
+
+### 4.3 Hosting model
+
+Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat hash commit (bukan `main`), sehingga versi yang dipakai web tetap. Service worker menyimpannya di Cache Storage. File model tidak pernah di-commit ke repo ini.
+
+## 5. Route Handler (`web/src/app/api`)
+
+| Method | Path | Auth | Fungsi |
+|---|---|---|---|
+| `POST` | `/api/scans` | Wajib | Multipart: foto 512 px + hasil prediksi + `field_id?` + `share_to_map` + `grid?`. Validasi daun dengan Gemini → simpan Storage + baris `scans`. Idempoten berdasarkan `id` (UUID dari klien) |
+| `POST` | `/api/scans/:id/insight` | Wajib | Insight Gemini streaming, memakai kuota |
+| `POST` | `/api/scans/:id/chat` | Wajib | Satu pesan chat streaming, memakai kuota |
+| `GET` | `/api/map` | Publik | Agregat peta dari fungsi `disease_map()`, di-cache 10 menit |
+| `DELETE` | `/api/account` | Wajib | Hapus file Storage lalu akun (cascade) |
+
+Semua input divalidasi Zod. Error memakai bentuk `{ "code": "...", "message": "..." }` seperti DentaVision.
+
+## 6. Skema database
+
+```sql
+fields (
+  id uuid pk, user_id uuid fk auth.users on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  crop text not null,                 -- key tanaman dari class catalog
+  created_at timestamptz default now()
+)
+
+scans (
+  id uuid pk,                         -- dibuat di klien, untuk idempotensi sinkron offline
+  user_id uuid fk auth.users on delete cascade,
+  field_id uuid null fk fields on delete set null,
+  image_path text not null,           -- scans/<user_id>/<id>.jpg
+  class_key text not null,
+  confidence real not null check (confidence between 0 and 1),
+  top3 jsonb not null,
+  model_version text not null,
+  share_to_map boolean not null default false,
+  grid_lat numeric(5,2) null,         -- sudah dibulatkan ke grid 0,05°
+  grid_lng numeric(5,2) null,
+  captured_at timestamptz not null,   -- waktu foto (bisa offline)
+  created_at timestamptz default now(),
+  check (share_to_map = (grid_lat is not null and grid_lng is not null))
+)
+
+chat_messages (
+  id bigint identity pk, scan_id uuid fk scans on delete cascade,
+  user_id uuid fk auth.users on delete cascade,
+  role text check (role in ('user','model')), content text, created_at timestamptz
+)
+
+gemini_usage (user_id uuid, day date, count int, primary key (user_id, day))
+```
+
+- **RLS:** `fields`, `scans`, `chat_messages` hanya bisa dibaca/diubah pemiliknya. `gemini_usage` tidak bisa diakses klien; hanya fungsi `consume_quota(user_id, limit)` (security definer, atomik) yang menulisnya.
+- **Server memeriksa ulang** grid: `grid_lat`/`grid_lng` harus kelipatan 0,05 dan berada dalam batas Indonesia; selain itu ditolak.
+- **Peta:** fungsi `disease_map()` (security definer) mengembalikan `(grid_lat, grid_lng, class_key, reports)` hanya dari scan `share_to_map`, 90 hari terakhir, dan sel dengan ≥ 3 `user_id` berbeda. Tidak ada `user_id`, `scan_id`, atau waktu persis yang keluar.
+- **Storage:** bucket `scans` privat, path `<user_id>/<scan_id>.jpg`, policy hanya pemilik. Gambar ditampilkan lewat signed URL berumur pendek.
+
+## 7. Offline (M6)
+
+- Service worker: app shell dan halaman scan `stale-while-revalidate`; model dan `class-catalog.json` `cache-first` dengan kunci versi; Route Handler `network-only`.
+- Scan offline yang ingin disimpan masuk IndexedDB (`idb-keyval`): `{ id, imageBlob, result, fieldId, shareToMap, grid, capturedAt }`.
+- Saat `online` dan sesi ada, antrean dikirim satu per satu ke `/api/scans`. `id` sama → server mengabaikan duplikat, sehingga sinkron aman diulang. Item yang ditolak validasi daun dihapus dari antrean dengan pemberitahuan.
+- Insight dan chat tidak tersedia offline; tombolnya nonaktif dengan keterangan.
+
+## 8. Pengujian
+
+| Lapisan | Alat | Yang diuji |
+|---|---|---|
+| Model | Notebook (sel evaluasi) | Akurasi, confusion matrix, akurasi lapangan, selisih ONNX vs PyTorch (top-1 harus sama pada set uji), selisih int8 vs fp32 |
+| Web unit | Vitest | Softmax/top-3, CAM, pembulatan grid, antrean offline, skema Zod |
+| Route Handler | Vitest + mock Gemini/Supabase | Kuota, idempotensi `/api/scans`, penolakan grid tidak valid |
+| Database | pgTAP | RLS per tabel, `consume_quota` atomik, `disease_map` ambang ≥ 3 pengguna |
+| E2E | Playwright | Scan contoh → hasil + heatmap; mode offline (context offline) |
+
+CI (GitHub Actions): lint + typecheck + Vitest + build web, pgTAP Supabase, cek `class_catalog.json` identik.

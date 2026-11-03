@@ -1,0 +1,46 @@
+# AI Design (Gemini)
+
+Model Gemini sama dengan DentaVision AI (`gemini-3.5-flash-lite`), dipanggil hanya dari Route Handler. Nama model disimpan di env `GEMINI_MODEL` supaya mudah diganti. Prompt diberi versi (`v1`, `v2`, ...) dan versinya disimpan bersama hasil.
+
+## 1. Validasi daun (`/api/scans`)
+
+Input: foto 512 px. Output JSON terstruktur (response schema):
+
+```json
+{ "is_plant_leaf": true, "crop_guess": "tomato", "quality": "ok" | "blurry" | "too_dark" | "multiple_leaves", "reason": "..." }
+```
+
+- `is_plant_leaf = false` → scan ditolak dan tidak disimpan.
+- `crop_guess` berbeda dari tanaman hasil model → scan tetap disimpan, tetapi insight diberi catatan bahwa tanamannya mungkin tidak cocok.
+
+## 2. Insight dan chat
+
+Konteks yang dikirim ke Gemini: tanaman, 3 kelas teratas + keyakinan, teks katalog (`symptoms`, `action`), nama lahan (bila ada), dan untuk chat, riwayat pesan scan itu. Foto ikut dikirim pada insight supaya Gemini bisa menyebut gejala yang terlihat.
+
+Struktur insight (Markdown, bahasa sehari-hari, ≤ 250 kata):
+
+1. Apa kemungkinan masalahnya, dengan tingkat keyakinan dalam kata ("kemungkinan besar", "mungkin").
+2. Kenapa AI menduga begitu (gejala yang cocok).
+3. Langkah sekarang: tindakan budidaya dulu (buang daun sakit, sanitasi, jarak tanam, pengairan).
+4. Bila perlu pestisida: golongan bahan aktif secara umum, sesuai guardrail §3.
+5. Pencegahan musim berikutnya.
+6. Kapan harus menghubungi PPL.
+
+Bila status "Tidak yakin", insight tidak menebak penyakit; isinya cara memotret ulang dan gejala pembeda antar 3 kandidat.
+
+## 3. Guardrail
+
+- Utamakan PHT (pengendalian hama terpadu) dan cara non-kimia.
+- Pestisida hanya disebut sebagai golongan/bahan aktif umum. **Tidak ada dosis, takaran, atau merek**; selalu "ikuti petunjuk pada label dan anjuran PPL".
+- Tidak menyarankan bahan yang dilarang di Indonesia atau campuran buatan sendiri yang berbahaya.
+- Selalu menyebut APD (sarung tangan, masker) bila membahas pestisida.
+- Chat menolak topik di luar tanaman dan pertanian dengan sopan.
+- Tidak mengarang angka (kerugian panen, persentase serangan).
+
+## 4. Kuota
+
+`consume_quota(user_id, 20)` dipanggil sebelum setiap insight dan setiap pesan chat. Gagal → 429 `quota_exceeded` dengan waktu reset. Validasi daun tidak memakai kuota pengguna, tetapi `/api/scans` dibatasi 30 permintaan per jam per akun.
+
+## 5. Evaluasi prompt
+
+Set uji kecil (15 kasus): 5 penyakit umum, 3 "Tidak yakin", 3 bukan daun, 2 tanaman tidak cocok, 2 pertanyaan chat yang memancing dosis pestisida. Dijalankan manual setiap kali versi prompt berubah, hasilnya dicatat di PR.

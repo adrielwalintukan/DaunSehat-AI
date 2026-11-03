@@ -1,0 +1,56 @@
+# DaunSehat AI
+
+Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyakinan, heatmap bagian daun yang dicurigai, saran penanganan dalam bahasa sehari-hari, dan chat dengan "penyuluh AI". Bisa dipasang di HP dan tetap jalan tanpa internet.
+
+> Hasil DaunSehat AI bukan diagnosis pasti. Untuk serangan berat atau pemakaian pestisida, konsultasikan ke penyuluh pertanian (PPL) setempat.
+
+## Status
+
+| Milestone | Status |
+|---|---|
+| M0 Fondasi (docs, repo, CI) | Berjalan: dokumen desain selesai, kode belum ada |
+| M1 Training model di Colab | Belum mulai |
+| M2 Web scan & hasil (inferensi di browser) | Belum mulai |
+| M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
+| M4 Akun & riwayat lahan | Belum mulai |
+| M5 Peta sebaran penyakit | Belum mulai |
+| M6 PWA & offline | Belum mulai |
+| M7 Polish & deploy (opsional) | Belum mulai |
+
+Detail per milestone: [Docs/roadmap.md](Docs/roadmap.md).
+
+## Cara kerja
+
+```text
+Colab (PyTorch + timm) ──export ONNX──> HF Hub (model repo publik)
+                                              │ diunduh & di-cache service worker
+Browser (Next.js PWA) ── onnxruntime-web: klasifikasi + heatmap CAM di HP pengguna
+        │
+        └─ Route Handler Next.js ──> Gemini (validasi daun, insight, chat)
+                                └──> Supabase (Auth, DB + RLS, Storage, peta agregat)
+```
+
+Beda utama dengan DentaVision AI: **tidak ada server inferensi Python.** Model klasifikasi cukup kecil untuk dijalankan di browser, jadi scan tetap jalan offline dan foto tidak perlu dikirim ke server untuk dianalisis. Alasannya ada di [Docs/architecture.md](Docs/architecture.md#2-keputusan-utama).
+
+| Bagian | Stack |
+|---|---|
+| `training/` | Notebook Google Colab: PyTorch, timm (EfficientNet-B0), export ONNX + kuantisasi int8 |
+| `web/` | Next.js 16 (App Router), TypeScript strict, Tailwind v4, shadcn/ui, onnxruntime-web (Web Worker), MapLibre GL |
+| `supabase/` | Postgres + RLS, Auth (Google, email), Storage privat, pgTAP |
+| AI teks | Gemini lewat Route Handler (model sama dengan DentaVision, lihat [Docs/ai-design.md](Docs/ai-design.md)) |
+
+## Dokumen
+
+| Dokumen | Isi |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Panduan kerja agent (Claude Code, Codex) |
+| [Docs/PRD.md](Docs/PRD.md) | Masalah, pengguna, fitur F1 sampai F12, user stories, aturan bisnis, risiko |
+| [Docs/architecture.md](Docs/architecture.md) | Keputusan utama, struktur repo, alur data, skema DB, RLS, offline, testing |
+| [Docs/model-training.md](Docs/model-training.md) | Dataset, kelas, pipeline Colab, metrik target, export ONNX |
+| [Docs/ai-design.md](Docs/ai-design.md) | Prompt Gemini, guardrail pestisida, kuota |
+| [Docs/security-privacy.md](Docs/security-privacy.md) | Data yang disimpan, privasi lokasi, ancaman & mitigasi |
+| [Docs/roadmap.md](Docs/roadmap.md) | Milestone M0 sampai M7, keputusan yang masih terbuka |
+
+## Menjalankan di komputer sendiri
+
+Belum ada kode. Bagian ini diisi di M2.
