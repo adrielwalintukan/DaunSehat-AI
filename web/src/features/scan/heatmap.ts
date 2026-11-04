@@ -25,7 +25,8 @@ export function paintCam(
   const ctx = canvas.getContext("2d")!;
   const img = ctx.createImageData(side, side);
   for (let i = 0; i < map.length; i++) {
-    const o = Math.round(map[i] * 255) * 4;
+    // Pangkat < 1: aktivasi sedang ikut terlihat, bukan hanya satu titik terpanas.
+    const o = Math.round(map[i] ** 0.7 * 255) * 4;
     img.data.set(lut.subarray(o, o + 4), i * 4);
   }
   ctx.putImageData(img, 0, 0);

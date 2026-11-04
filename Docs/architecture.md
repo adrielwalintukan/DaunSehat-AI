@@ -74,8 +74,9 @@ Versi model ditulis `effnetb0-fp32@<sha256-8>` dan disimpan bersama setiap scan.
 1. Foto dari kamera/galeri → crop persegi dari tengah → resize 224 px di canvas (`web/src/features/scan/image.ts`). Crop manual oleh pengguna belum ada; ditambahkan bila foto lapangan sering meleset.
 2. Web Worker (`inference.worker.ts`) memuat `model_card.json`, `classifier.json`, dan `model.onnx` sekali, menolak model yang sha256-nya tidak cocok dengan versi di model card, lalu menjalankan inferensi dengan `onnxruntime-web` (WASM satu thread; runtime-nya disalin ke `public/ort/` saat `npm install`, tanpa CDN). WebGPU dan multithread baru dicoba bila inferensi > 1 detik di HP.
 3. Softmax → 3 kelas teratas. Bila teratas < max(ambang di model card, 0,50), status "Tidak yakin".
-4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → upscale → colormap di canvas.
+4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → pangkat 0,7 (supaya aktivasi sedang ikut terlihat) → upscale → colormap di canvas.
 5. Kartu penyakit statis ditampilkan dari `class-catalog.json` (tersedia offline).
+6. "Coba contoh" memakai foto Wikimedia Commons di `public/samples/` lewat alur yang sama (inferensi asli), lalu menampilkan label sebenarnya. Hero landing memakai hasil yang sudah dihitung `training/make_samples.py` (`samples.json`), dan halaman Tentang model membaca salinan `model_card.json` (`web/src/features/model/model-card.json`).
 
 ### 4.3 Hosting model
 

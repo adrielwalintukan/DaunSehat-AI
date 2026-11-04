@@ -140,6 +140,8 @@ Tidak ada parallax, efek mengetik pada judul, kursor kustom, atau elemen yang me
 **Landing (`/`):** bentuk *Field Guide*, hero *Stage*.
 - **Hero:** judul ≤ 7 kata di kiri, satu kalimat, tombol "Coba scan" dan "Lihat contoh". Di kanan, **signature halaman**: demo scan yang bekerja. Foto daun tomat sakit, garis analisis menyapu, heatmap menyala, lalu hasil tersusun. Pengunjung bisa menggeser penggeser heatmap langsung di hero.
 - Bagian berikutnya (6 sampai 8 bagian, ≤ 450 kata): cara kerja dengan tiga foto nyata dari alur scan (bukan ikon langkah 1-2-3), daftar tanaman dan penyakit sebagai daftar bergaris seperti indeks buku lapangan, offline di lahan (band tinta hijau, satu kalimat), peta sebaran (cuplikan peta nyata), keterbatasan model dengan angka dari `model_card.json`, lalu footer berisi kredit foto dan disclaimer.
+- Versi sekarang (M2) memuat hero, cara kerja (daftar bergaris teks, belum tiga foto alur), daftar tanaman dan penyakit, keterbatasan model (band clay), dan footer. Bagian offline dan peta ditambahkan setelah fiturnya ada di M5/M6, supaya landing tidak menjanjikan fitur yang belum ada.
+- Demo hero memakai hasil nyata model yang sudah dihitung untuk satu foto contoh (`samples.json`), sehingga landing tidak mengunduh model 16,6 MB.
 
 **Layar aplikasi** (`/scan`, `/scan/[id]`, `/lahan`, `/peta`, `/chat`): mobile-first. Navigasi bawah di HP (Scan, Lahan, Peta, Akun) dan nav atas di desktop. Satu tugas per layar.
 
