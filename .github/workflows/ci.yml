@@ -45,6 +45,34 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+  training-quality-gate:
+    name: Training Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: training
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      # Sama dengan versi Python Google Colab.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            training/requirements.txt
+            training/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format check
+        run: ruff format --check .
+      - name: Unit tests (model acak, tanpa dataset)
+        run: pytest -q -p no:logging
+
   class-catalog-sync:
     name: Class Catalog Sync
     runs-on: ubuntu-latest

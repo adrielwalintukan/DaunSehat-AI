@@ -9,7 +9,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | Milestone | Status |
 |---|---|
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
-| M1 Training model di Colab | Belum mulai |
+| M1 Training model di Colab | Berjalan: 24 kelas, paket + notebook Colab + test (#4). Training di Colab belum dijalankan |
 | M2 Web scan & hasil (inferensi di browser) | Belum mulai |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
 | M4 Akun & riwayat lahan | Belum mulai |

@@ -62,7 +62,7 @@ Docs/
 | | Nilai |
 |---|---|
 | Input `image` | `float32 [1, 3, 224, 224]`, RGB, dinormalisasi mean/std ImageNet |
-| Output `logits` | `float32 [1, N]`, N = jumlah kelas di `class_catalog.json` |
+| Output `logits` | `float32 [1, N]`, N = jumlah kelas di `class_catalog.json`, sudah dibagi suhu kalibrasi `T` (cukup di-softmax) |
 | Output `features` | `float32 [1, C, 7, 7]`, peta fitur sebelum pooling (C = 1280 untuk EfficientNet-B0) |
 | Bobot klasifier | `classifier.json`: matriks `[N, C]` + bias, dipakai untuk CAM |
 | Metadata | `model_card.json`: versi, sha256, metrik, ambang "Tidak yakin" |

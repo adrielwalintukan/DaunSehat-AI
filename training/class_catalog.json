@@ -1,1 +1,458 @@
-[]
+[
+  {
+    "id": 0,
+    "key": "rice_bacterial_blight",
+    "crop": "rice",
+    "name": {
+      "id": "Hawar daun bakteri (kresek)",
+      "en": "Rice bacterial leaf blight"
+    },
+    "pathogen": "Xanthomonas oryzae pv. oryzae",
+    "symptoms": {
+      "id": "Garis kuning keoranyean seperti basah dari ujung atau tepi daun, lalu mengering menjadi abu-abu keputihan.",
+      "en": "Yellow-orange water-soaked stripes from the leaf tip or edge that dry to greyish white."
+    },
+    "action": {
+      "id": "Kurangi pupuk nitrogen berlebih, atur pengairan berselang, pakai varietas tahan, dan bersihkan sisa jerami terinfeksi.",
+      "en": "Avoid excess nitrogen, use alternate wetting and drying, plant resistant varieties, and remove infected straw."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 1,
+    "key": "rice_blast",
+    "crop": "rice",
+    "name": {
+      "id": "Blas",
+      "en": "Rice blast"
+    },
+    "pathogen": "Pyricularia oryzae",
+    "symptoms": {
+      "id": "Bercak berbentuk belah ketupat dengan bagian tengah abu-abu keputihan dan tepi coklat.",
+      "en": "Diamond-shaped lesions with a greyish-white centre and brown border."
+    },
+    "action": {
+      "id": "Pakai varietas tahan, hindari nitrogen berlebih, jaga jarak tanam, dan konsultasikan ke PPL bila bercak meluas cepat.",
+      "en": "Use resistant varieties, avoid excess nitrogen, keep proper spacing, and ask an extension officer if lesions spread fast."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 2,
+    "key": "rice_brown_spot",
+    "crop": "rice",
+    "name": {
+      "id": "Bercak coklat",
+      "en": "Rice brown spot"
+    },
+    "pathogen": "Bipolaris oryzae",
+    "symptoms": {
+      "id": "Bercak lonjong coklat dengan bagian tengah abu-abu, tersebar di permukaan daun.",
+      "en": "Oval brown spots with a grey centre scattered across the leaf."
+    },
+    "action": {
+      "id": "Perbaiki kesuburan tanah (terutama kalium), pakai benih sehat, dan buang sisa tanaman sakit.",
+      "en": "Improve soil fertility (especially potassium), use healthy seed, and remove diseased residue."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 3,
+    "key": "rice_tungro",
+    "crop": "rice",
+    "name": {
+      "id": "Tungro",
+      "en": "Rice tungro"
+    },
+    "pathogen": "Virus tungro (RTBV dan RTSV), ditularkan wereng hijau",
+    "symptoms": {
+      "id": "Daun menguning hingga oranye mulai dari ujung, tanaman kerdil, dan anakan sedikit.",
+      "en": "Leaves turn yellow to orange from the tip, plants are stunted with few tillers."
+    },
+    "action": {
+      "id": "Cabut dan musnahkan tanaman sakit, kendalikan wereng hijau, tanam serempak, dan pakai varietas tahan.",
+      "en": "Rogue and destroy infected plants, manage green leafhoppers, plant synchronously, and use resistant varieties."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 4,
+    "key": "rice_healthy",
+    "crop": "rice",
+    "name": {
+      "id": "Padi sehat",
+      "en": "Healthy rice"
+    },
+    "pathogen": null,
+    "symptoms": {
+      "id": "Daun tampak sehat: hijau merata, tanpa bercak, pola, atau perubahan warna yang mencurigakan.",
+      "en": "Leaf looks healthy: even green, no spots, patterns, or suspicious discolouration."
+    },
+    "action": {
+      "id": "Tetap pantau rutin, terutama daun bawah dan sisi bawah daun.",
+      "en": "Keep checking regularly, especially lower leaves and leaf undersides."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 5,
+    "key": "corn_gray_leaf_spot",
+    "crop": "corn",
+    "name": {
+      "id": "Bercak daun abu-abu",
+      "en": "Corn gray leaf spot"
+    },
+    "pathogen": "Cercospora zeae-maydis",
+    "symptoms": {
+      "id": "Bercak persegi panjang abu-abu kecoklatan yang sejajar tulang daun.",
+      "en": "Rectangular grey-brown lesions running parallel to the leaf veins."
+    },
+    "action": {
+      "id": "Rotasi tanaman, benamkan atau buang sisa tanaman, dan pakai varietas tahan.",
+      "en": "Rotate crops, bury or remove residue, and plant resistant varieties."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 6,
+    "key": "corn_common_rust",
+    "crop": "corn",
+    "name": {
+      "id": "Karat daun",
+      "en": "Corn common rust"
+    },
+    "pathogen": "Puccinia sorghi",
+    "symptoms": {
+      "id": "Bintil kecil berwarna coklat kemerahan seperti bubuk karat di kedua sisi daun.",
+      "en": "Small reddish-brown powdery pustules on both sides of the leaf."
+    },
+    "action": {
+      "id": "Pakai varietas tahan dan tanam tepat waktu; serangan ringan biasanya tidak perlu tindakan kimia.",
+      "en": "Use resistant varieties and plant on time; light infections usually need no chemical treatment."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 7,
+    "key": "corn_northern_leaf_blight",
+    "crop": "corn",
+    "name": {
+      "id": "Hawar daun",
+      "en": "Corn northern leaf blight"
+    },
+    "pathogen": "Exserohilum turcicum",
+    "symptoms": {
+      "id": "Bercak lonjong memanjang seperti cerutu, abu-abu kehijauan hingga coklat, panjang beberapa sentimeter.",
+      "en": "Long cigar-shaped grey-green to tan lesions several centimetres long."
+    },
+    "action": {
+      "id": "Rotasi tanaman, kelola sisa tanaman, dan pakai varietas tahan.",
+      "en": "Rotate crops, manage residue, and plant resistant varieties."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 8,
+    "key": "corn_healthy",
+    "crop": "corn",
+    "name": {
+      "id": "Jagung sehat",
+      "en": "Healthy corn"
+    },
+    "pathogen": null,
+    "symptoms": {
+      "id": "Daun tampak sehat: hijau merata, tanpa bercak, pola, atau perubahan warna yang mencurigakan.",
+      "en": "Leaf looks healthy: even green, no spots, patterns, or suspicious discolouration."
+    },
+    "action": {
+      "id": "Tetap pantau rutin, terutama daun bawah dan sisi bawah daun.",
+      "en": "Keep checking regularly, especially lower leaves and leaf undersides."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 9,
+    "key": "tomato_bacterial_spot",
+    "crop": "tomato",
+    "name": {
+      "id": "Bercak bakteri",
+      "en": "Tomato bacterial spot"
+    },
+    "pathogen": "Xanthomonas spp.",
+    "symptoms": {
+      "id": "Bercak kecil gelap seperti basah, kadang dikelilingi lingkaran kuning.",
+      "en": "Small dark water-soaked spots, sometimes with a yellow halo."
+    },
+    "action": {
+      "id": "Pakai benih dan bibit sehat, hindari penyiraman dari atas, dan buang daun sakit.",
+      "en": "Use healthy seed and transplants, avoid overhead watering, and remove infected leaves."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 10,
+    "key": "tomato_early_blight",
+    "crop": "tomato",
+    "name": {
+      "id": "Hawar awal",
+      "en": "Tomato early blight"
+    },
+    "pathogen": "Alternaria spp.",
+    "symptoms": {
+      "id": "Bercak coklat dengan lingkaran-lingkaran konsentris seperti papan sasaran, mulai dari daun bawah.",
+      "en": "Brown spots with concentric rings like a target, starting on lower leaves."
+    },
+    "action": {
+      "id": "Buang daun bawah yang sakit, beri mulsa, jaga sirkulasi udara, dan rotasi tanaman.",
+      "en": "Remove infected lower leaves, mulch, improve airflow, and rotate crops."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 11,
+    "key": "tomato_late_blight",
+    "crop": "tomato",
+    "name": {
+      "id": "Hawar daun (busuk daun)",
+      "en": "Tomato late blight"
+    },
+    "pathogen": "Phytophthora infestans",
+    "symptoms": {
+      "id": "Bercak besar hijau gelap hingga coklat kehitaman seperti basah; saat lembap muncul lapisan putih di sisi bawah daun.",
+      "en": "Large dark green to brown-black water-soaked patches; white growth on the underside in humid weather."
+    },
+    "action": {
+      "id": "Segera buang dan musnahkan bagian sakit, hindari daun basah lama, dan hubungi PPL karena penyakit ini menyebar sangat cepat.",
+      "en": "Remove and destroy infected parts at once, avoid long leaf wetness, and contact an extension officer as it spreads very fast."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 12,
+    "key": "tomato_leaf_mold",
+    "crop": "tomato",
+    "name": {
+      "id": "Jamur daun",
+      "en": "Tomato leaf mold"
+    },
+    "pathogen": "Passalora fulva",
+    "symptoms": {
+      "id": "Bercak kuning pucat di permukaan atas daun dan lapisan seperti beludru hijau zaitun di sisi bawah.",
+      "en": "Pale yellow patches on the upper surface and olive-green velvety growth underneath."
+    },
+    "action": {
+      "id": "Kurangi kelembapan, perlebar jarak tanam, pangkas daun rimbun, dan buang daun sakit.",
+      "en": "Lower humidity, widen spacing, prune dense foliage, and remove infected leaves."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 13,
+    "key": "tomato_septoria_leaf_spot",
+    "crop": "tomato",
+    "name": {
+      "id": "Bercak daun septoria",
+      "en": "Tomato septoria leaf spot"
+    },
+    "pathogen": "Septoria lycopersici",
+    "symptoms": {
+      "id": "Banyak bercak bulat kecil abu-abu dengan tepi gelap dan titik hitam kecil di tengahnya.",
+      "en": "Many small round grey spots with dark borders and tiny black dots in the centre."
+    },
+    "action": {
+      "id": "Buang daun bawah yang sakit, beri mulsa, hindari percikan air, dan rotasi tanaman.",
+      "en": "Remove infected lower leaves, mulch, avoid splashing water, and rotate crops."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 14,
+    "key": "tomato_spider_mites",
+    "crop": "tomato",
+    "name": {
+      "id": "Tungau laba-laba",
+      "en": "Tomato spider mites"
+    },
+    "pathogen": "Tetranychus urticae (hama, bukan penyakit)",
+    "symptoms": {
+      "id": "Bintik-bintik kuning halus di daun, daun kusam, kadang ada jaring sangat halus di sisi bawah daun.",
+      "en": "Fine yellow stippling, dull leaves, sometimes very fine webbing underneath."
+    },
+    "action": {
+      "id": "Semprot sisi bawah daun dengan air, jaga tanaman tidak kekeringan, dan lindungi musuh alami tungau.",
+      "en": "Spray leaf undersides with water, avoid drought stress, and protect natural predators."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 15,
+    "key": "tomato_target_spot",
+    "crop": "tomato",
+    "name": {
+      "id": "Bercak target",
+      "en": "Tomato target spot"
+    },
+    "pathogen": "Corynespora cassiicola",
+    "symptoms": {
+      "id": "Bercak coklat dengan lingkaran konsentris samar dan pusat lebih terang.",
+      "en": "Brown spots with faint concentric rings and a lighter centre."
+    },
+    "action": {
+      "id": "Jaga sirkulasi udara, buang daun sakit dan sisa tanaman, serta rotasi tanaman.",
+      "en": "Improve airflow, remove infected leaves and residue, and rotate crops."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 16,
+    "key": "tomato_yellow_leaf_curl_virus",
+    "crop": "tomato",
+    "name": {
+      "id": "Virus keriting kuning",
+      "en": "Tomato yellow leaf curl virus"
+    },
+    "pathogen": "TYLCV, ditularkan kutu kebul",
+    "symptoms": {
+      "id": "Daun muda menguning di tepi, menggulung ke atas, mengecil, dan tanaman kerdil.",
+      "en": "Young leaves yellow at the edges, curl upward, shrink, and the plant is stunted."
+    },
+    "action": {
+      "id": "Cabut tanaman sakit, kendalikan kutu kebul (perangkap kuning, tanaman penghalang), dan pakai bibit bebas virus.",
+      "en": "Remove infected plants, manage whiteflies (yellow traps, barrier crops), and use virus-free seedlings."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 17,
+    "key": "tomato_mosaic_virus",
+    "crop": "tomato",
+    "name": {
+      "id": "Virus mosaik",
+      "en": "Tomato mosaic virus"
+    },
+    "pathogen": "Tomato mosaic virus (ToMV)",
+    "symptoms": {
+      "id": "Pola belang hijau tua dan hijau muda seperti mosaik, daun berkerut atau berubah bentuk.",
+      "en": "Light and dark green mosaic mottling, with wrinkled or distorted leaves."
+    },
+    "action": {
+      "id": "Cabut tanaman sakit, cuci tangan dan alat setelah menyentuh tanaman, dan pakai benih sehat.",
+      "en": "Remove infected plants, wash hands and tools after handling, and use clean seed."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 18,
+    "key": "tomato_healthy",
+    "crop": "tomato",
+    "name": {
+      "id": "Tomat sehat",
+      "en": "Healthy tomato"
+    },
+    "pathogen": null,
+    "symptoms": {
+      "id": "Daun tampak sehat: hijau merata, tanpa bercak, pola, atau perubahan warna yang mencurigakan.",
+      "en": "Leaf looks healthy: even green, no spots, patterns, or suspicious discolouration."
+    },
+    "action": {
+      "id": "Tetap pantau rutin, terutama daun bawah dan sisi bawah daun.",
+      "en": "Keep checking regularly, especially lower leaves and leaf undersides."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 19,
+    "key": "potato_early_blight",
+    "crop": "potato",
+    "name": {
+      "id": "Hawar awal",
+      "en": "Potato early blight"
+    },
+    "pathogen": "Alternaria solani",
+    "symptoms": {
+      "id": "Bercak coklat dengan lingkaran konsentris seperti papan sasaran, mulai dari daun tua.",
+      "en": "Brown spots with concentric target-like rings, starting on older leaves."
+    },
+    "action": {
+      "id": "Jaga nutrisi tanaman, buang daun sakit, dan rotasi tanaman.",
+      "en": "Keep plants well fed, remove infected leaves, and rotate crops."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 20,
+    "key": "potato_late_blight",
+    "crop": "potato",
+    "name": {
+      "id": "Hawar daun (busuk daun)",
+      "en": "Potato late blight"
+    },
+    "pathogen": "Phytophthora infestans",
+    "symptoms": {
+      "id": "Bercak hijau gelap hingga coklat kehitaman seperti basah di tepi daun; saat lembap muncul lapisan putih di sisi bawah.",
+      "en": "Dark water-soaked patches at leaf edges turning brown-black; white growth underneath when humid."
+    },
+    "action": {
+      "id": "Segera buang bagian sakit, pakai bibit umbi sehat, dan hubungi PPL karena penyakit ini menyebar sangat cepat.",
+      "en": "Remove infected parts at once, use healthy seed tubers, and contact an extension officer as it spreads very fast."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 21,
+    "key": "potato_healthy",
+    "crop": "potato",
+    "name": {
+      "id": "Kentang sehat",
+      "en": "Healthy potato"
+    },
+    "pathogen": null,
+    "symptoms": {
+      "id": "Daun tampak sehat: hijau merata, tanpa bercak, pola, atau perubahan warna yang mencurigakan.",
+      "en": "Leaf looks healthy: even green, no spots, patterns, or suspicious discolouration."
+    },
+    "action": {
+      "id": "Tetap pantau rutin, terutama daun bawah dan sisi bawah daun.",
+      "en": "Keep checking regularly, especially lower leaves and leaf undersides."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 22,
+    "key": "pepper_bacterial_spot",
+    "crop": "pepper",
+    "name": {
+      "id": "Bercak bakteri",
+      "en": "Pepper bacterial spot"
+    },
+    "pathogen": "Xanthomonas spp.",
+    "symptoms": {
+      "id": "Bercak kecil coklat gelap seperti basah, daun bisa menguning dan gugur.",
+      "en": "Small dark brown water-soaked spots; leaves may yellow and drop."
+    },
+    "action": {
+      "id": "Pakai benih dan bibit sehat, hindari penyiraman dari atas, dan buang daun sakit.",
+      "en": "Use healthy seed and transplants, avoid overhead watering, and remove infected leaves."
+    },
+    "reviewed": false
+  },
+  {
+    "id": 23,
+    "key": "pepper_healthy",
+    "crop": "pepper",
+    "name": {
+      "id": "Cabai/paprika sehat",
+      "en": "Healthy pepper"
+    },
+    "pathogen": null,
+    "symptoms": {
+      "id": "Daun tampak sehat: hijau merata, tanpa bercak, pola, atau perubahan warna yang mencurigakan.",
+      "en": "Leaf looks healthy: even green, no spots, patterns, or suspicious discolouration."
+    },
+    "action": {
+      "id": "Tetap pantau rutin, terutama daun bawah dan sisi bawah daun.",
+      "en": "Keep checking regularly, especially lower leaves and leaf undersides."
+    },
+    "reviewed": false
+  }
+]
