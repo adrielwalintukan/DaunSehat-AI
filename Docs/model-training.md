@@ -111,3 +111,5 @@ Catatan jujur:
 | int8 dinamis | 4,11% | 4,5 MB | 214 ms |
 
 Kedua varian int8 jauh di luar batas selisih ≤ 1 poin, jadi web memakai fp32. Unduhan pertama lebih besar (16,6 MB), tetapi hanya sekali karena di-cache. Opsi bila ukuran jadi masalah: fp16, kalibrasi persentil/entropi, atau mengecualikan blok depthwise/SE dari kuantisasi.
+
+**Cek tambahan: foto lapangan Wikimedia Commons.** Lima foto berlisensi bebas di luar data latih (`training/make_samples.py`, dipakai juga sebagai "Coba contoh" di web). Hanya hawar daun jagung yang benar (100%). Hawar daun tomat 40% ke bercak kering kentang (benar di urutan 2), septoria tomat salah yakin 92% ke bercak kering kentang, bercak bakteri cabai salah total, bercak coklat padi tertukar dengan blas (54%). Resize penuh vs crop tengah memberi hasil serupa, jadi masalahnya generalisasi ke foto kebun, bukan pra-proses. Ini alasan utama model v2: augmentasi untuk foto lapangan (penggantian latar PlantVillage, crop kecil, blur/noise) dan bobot PlantDoc lebih besar.

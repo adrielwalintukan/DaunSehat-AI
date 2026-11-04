@@ -3,7 +3,9 @@
 import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
 
-import { CATALOG } from "./catalog";
+import { SAMPLES, type Sample } from "@/features/samples/samples";
+
+import { CATALOG, CROP_NAME } from "./catalog";
 import { prepareImage } from "./image";
 import { PhotoStage } from "./photo-stage";
 import { ResultPanel } from "./result-panel";
@@ -12,7 +14,12 @@ import { useClassifier, type Prediction } from "./use-classifier";
 type State =
   | { step: "idle" }
   | { step: "analyzing"; photoUrl: string }
-  | { step: "result"; photoUrl: string; prediction: Prediction }
+  | {
+      step: "result";
+      photoUrl: string;
+      prediction: Prediction;
+      sample?: Sample;
+    }
   | { step: "error"; photoUrl?: string; message: string };
 
 export function ScanScreen() {
@@ -21,7 +28,7 @@ export function ScanScreen() {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
 
-  async function onFile(file: File | undefined) {
+  async function onFile(file: Blob | undefined, sample?: Sample) {
     if (!file) return;
     let photoUrl: string | undefined;
     try {
@@ -29,10 +36,21 @@ export function ScanScreen() {
       photoUrl = prepared.photoUrl;
       setState({ step: "analyzing", photoUrl });
       const prediction = await classify(prepared.pixels);
-      setState({ step: "result", photoUrl, prediction });
+      setState({ step: "result", photoUrl, prediction, sample });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setState({ step: "error", photoUrl, message });
+    }
+  }
+
+  async function trySample(sample: Sample) {
+    try {
+      const res = await fetch(sample.photo);
+      if (!res.ok) throw new Error(`Gagal memuat contoh (${res.status})`);
+      await onFile(await res.blob(), sample);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      setState({ step: "error", message });
     }
   }
 
@@ -43,6 +61,7 @@ export function ScanScreen() {
 
   const photoUrl = state.step === "idle" ? undefined : state.photoUrl;
   const prediction = state.step === "result" ? state.prediction : undefined;
+  const sample = state.step === "result" ? state.sample : undefined;
   const top =
     prediction && !prediction.unsure
       ? CATALOG[prediction.top3[0].classId]
@@ -104,6 +123,37 @@ export function ScanScreen() {
             hidden
             onChange={(e) => onFile(e.target.files?.[0])}
           />
+
+          <section id="contoh" className="scroll-mt-6 space-y-3 pt-4">
+            <h2 className="text-xl">Coba contoh</h2>
+            <p className="text-sm text-muted">
+              Foto lapangan dari Wikimedia Commons, di luar data latih. AI tidak
+              selalu benar pada foto seperti ini.
+            </p>
+            <ul className="flex flex-wrap gap-3">
+              {SAMPLES.map((s) => {
+                const e = CATALOG[s.expected];
+                return (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => trySample(s)}
+                      disabled={state.step === "analyzing"}
+                      aria-label={`Contoh: ${e.name.id}, ${CROP_NAME[e.crop]}`}
+                      className="block size-16 overflow-hidden rounded-card outline outline-1 -outline-offset-1 outline-rule transition-transform duration-(--dur-short) ease-(--ease-out) hover:scale-[1.03] disabled:opacity-50"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- thumbnail kecil statis */}
+                      <img
+                        src={s.photo}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
 
         {/* Di HP judul tampil di atas bingkai saat belum ada foto; setelah ada hasil, foto tetap di atas. */}
@@ -149,6 +199,7 @@ export function ScanScreen() {
                 prediction={prediction}
                 onRetake={() => pick(camera)}
               />
+              {sample && <SampleNote sample={sample} prediction={prediction} />}
               <p className="num text-sm text-muted">
                 Dianalisis di perangkat ini dalam {prediction.ms} ms.
               </p>
@@ -157,5 +208,29 @@ export function ScanScreen() {
         </div>
       </div>
     </MotionConfig>
+  );
+}
+
+function SampleNote({
+  sample,
+  prediction,
+}: {
+  sample: Sample;
+  prediction: Prediction;
+}) {
+  const truth = CATALOG[sample.expected];
+  const verdict = prediction.unsure
+    ? "AI menyatakan tidak yakin."
+    : prediction.top3[0].classId === sample.expected
+      ? "Tebakan AI cocok."
+      : "Tebakan AI berbeda.";
+  return (
+    <p className="rounded-card bg-paper-2 p-4 text-sm">
+      Label sebenarnya: {truth.name.id}, {CROP_NAME[truth.crop]}. {verdict}{" "}
+      <span className="font-caption text-muted">
+        Foto: {sample.credit.author},{" "}
+        <a href={sample.credit.page}>{sample.credit.license}</a>
+      </span>
+    </p>
   );
 }

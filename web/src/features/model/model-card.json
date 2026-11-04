@@ -1,0 +1,105 @@
+{
+  "version": "effnetb0-fp32@6e87e4c2",
+  "arch": "efficientnet_b0",
+  "input": {
+    "size": 224,
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225],
+    "layout": "NCHW RGB"
+  },
+  "temperature": 0.5204,
+  "unsure_threshold": 0.3,
+  "classes": [
+    "rice_bacterial_blight",
+    "rice_blast",
+    "rice_brown_spot",
+    "rice_tungro",
+    "rice_healthy",
+    "corn_gray_leaf_spot",
+    "corn_common_rust",
+    "corn_northern_leaf_blight",
+    "corn_healthy",
+    "tomato_bacterial_spot",
+    "tomato_early_blight",
+    "tomato_late_blight",
+    "tomato_leaf_mold",
+    "tomato_septoria_leaf_spot",
+    "tomato_spider_mites",
+    "tomato_target_spot",
+    "tomato_yellow_leaf_curl_virus",
+    "tomato_mosaic_virus",
+    "tomato_healthy",
+    "potato_early_blight",
+    "potato_late_blight",
+    "potato_healthy",
+    "pepper_bacterial_spot",
+    "pepper_healthy"
+  ],
+  "metrics": {
+    "val": {
+      "n": 2821,
+      "top1": 0.9965,
+      "top3": 1.0
+    },
+    "test_lab": {
+      "n": 2631,
+      "top1": 0.9951,
+      "top3": 0.9989
+    },
+    "test_field": {
+      "n": 300,
+      "top1": 0.8733,
+      "top3": 0.9533
+    },
+    "test_plantvillage": {
+      "n": 2577,
+      "top1": 0.9957,
+      "top3": 0.9992
+    },
+    "test_plantdoc": {
+      "n": 112,
+      "top1": 0.6518,
+      "top3": 0.875
+    },
+    "test_rice_sethy": {
+      "n": 54,
+      "top1": 0.963,
+      "top3": 0.9815
+    },
+    "test_rice_bd5": {
+      "n": 188,
+      "top1": 1.0,
+      "top3": 1.0
+    },
+    "onnx_subset_top1": {
+      "fp32": 0.9492,
+      "int8": 0.7376,
+      "dyn8": 0.0411
+    },
+    "onnx_subset_n": 827
+  },
+  "size_bytes": 16593012,
+  "datasets": [
+    {
+      "name": "PlantVillage",
+      "license": "CC BY-SA 3.0",
+      "url": "https://github.com/spMohanty/PlantVillage-Dataset"
+    },
+    {
+      "name": "PlantDoc",
+      "license": "CC BY 4.0",
+      "url": "https://github.com/pratikkayal/PlantDoc-Dataset"
+    },
+    {
+      "name": "Rice Leaf Disease Image Samples",
+      "license": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/fwcj7stb8r/2"
+    },
+    {
+      "name": "RiceLeafDisease-BD5",
+      "license": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/sjkptpgv79/1"
+    }
+  ],
+  "license": "CC BY-SA 3.0"
+}

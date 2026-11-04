@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader, Vollkorn } from "next/font/google";
+import Link from "next/link";
+
 import "./globals.css";
 
 const vollkorn = Vollkorn({
@@ -32,7 +34,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${vollkorn.variable} ${hanken.variable} ${newsreader.variable} h-full`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 md:px-8">
+          <Link href="/" className="font-display text-xl text-ink no-underline">
+            DaunSehat AI
+          </Link>
+          <nav aria-label="Utama" className="flex gap-5 text-sm">
+            <Link href="/scan">Scan</Link>
+            <Link href="/tentang-model">Tentang model</Link>
+          </nav>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
