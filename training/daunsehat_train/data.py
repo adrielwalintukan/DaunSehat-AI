@@ -39,9 +39,22 @@ def load_catalog(path: Path) -> list[dict]:
 
 
 def average_hash(path: Path) -> bytes:
+    """Average hash 8x8 yang sama untuk gambar dan salinannya yang diputar 90° atau dibalik.
+
+    Gambar asli diubah ke 8 orientasi sebelum dikecilkan: salinan yang diputar menghasilkan himpunan
+    8 hash yang persis sama, jadi nilai terkecilnya sama. Memutar hash 8x8 saja tidak cukup karena
+    interpolasi gambar persegi panjang tidak komutatif dengan rotasi.
+    """
     with Image.open(path) as im:
-        px = np.asarray(im.convert("L").resize((8, 8), Image.BILINEAR), dtype=np.float32)
-    return np.packbits((px > px.mean()).flatten()).tobytes()
+        gray = im.convert("L")
+        hashes = []
+        for op in _ORIENTATIONS:
+            px = np.asarray((gray if op is None else gray.transpose(op)).resize((8, 8), Image.BILINEAR), np.float32)
+            hashes.append(np.packbits((px > px.mean()).flatten()).tobytes())
+    return min(hashes)
+
+
+_ORIENTATIONS = [None, *Image.Transpose]  # identitas + 7 transpose PIL = grup simetri persegi (8 orientasi)
 
 
 def _scan(root: Path, source: str, key_to_id: dict[str, int], report: Report):
@@ -78,6 +91,12 @@ def build_index(
     report = Report()
     rng = random.Random(seed)
     samples: list[Sample] = []
+    hashes: dict[Path, bytes] = {}
+
+    def hash_of(p: Path) -> bytes:
+        if p not in hashes:
+            hashes[p] = hash_fn(p)
+        return hashes[p]
 
     for source, root in roots.items():
         root = Path(root)
@@ -90,15 +109,23 @@ def build_index(
         for p, c in _scan(root, source, key_to_id, report):
             by_class[c].append(p)
         for c, paths in sorted(by_class.items()):
+            # Salinan hasil augmentasi di dalam dataset (mis. Sethy) dibuang sebelum split,
+            # supaya satu foto asli tidak muncul di latih dan uji sekaligus.
+            first_by_hash: dict[bytes, Path] = {}
+            for p in paths:
+                first_by_hash.setdefault(hash_of(p), p)
+            report.dropped_duplicates += len(paths) - len(first_by_hash)
+            paths = list(first_by_hash.values())
             train, val, test = _split_80_10_10(paths, rng)
             samples += [Sample(p, c, source, "train") for p in train]
             samples += [Sample(p, c, source, "val") for p in val]
             samples += [Sample(p, c, source, test_split) for p in test]
 
-    # shortcut: hanya duplikat persis (hash 8x8 sama), bukan jarak Hamming; perlebar bila evaluasi terlihat bocor.
-    train_hashes = {hash_fn(s.path) for s in samples if s.split == "train"}
-    kept = [s for s in samples if s.split == "train" or hash_fn(s.path) not in train_hashes]
-    report.dropped_duplicates = len(samples) - len(kept)
+    # shortcut: hash 8x8 harus sama persis (rotasi 90° dan flip tertangkap; crop, zoom, dan ubah warna tidak);
+    # pakai jarak Hamming bila evaluasi masih terlihat bocor.
+    train_hashes = {hash_of(s.path) for s in samples if s.split == "train"}
+    kept = [s for s in samples if s.split == "train" or hash_of(s.path) not in train_hashes]
+    report.dropped_duplicates += len(samples) - len(kept)
 
     id_to_key = {c["id"]: c["key"] for c in catalog}
     report.counts = Counter((s.split, id_to_key[s.class_id]) for s in kept)
