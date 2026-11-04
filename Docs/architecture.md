@@ -71,8 +71,8 @@ Versi model ditulis `effnetb0-int8@<sha256-8>` dan disimpan bersama setiap scan.
 
 ### 4.2 Alur
 
-1. Foto dari kamera/galeri → crop persegi oleh pengguna → resize 224 px di canvas.
-2. Web Worker memuat model sekali (`onnxruntime-web`, WebGPU bila tersedia, fallback WASM) lalu menjalankan inferensi.
+1. Foto dari kamera/galeri → crop persegi dari tengah → resize 224 px di canvas (`web/src/features/scan/image.ts`). Crop manual oleh pengguna belum ada; ditambahkan bila foto lapangan sering meleset.
+2. Web Worker (`inference.worker.ts`) memuat `model_card.json`, `classifier.json`, dan `model.int8.onnx` sekali, menolak model yang sha256-nya tidak cocok dengan versi di model card, lalu menjalankan inferensi dengan `onnxruntime-web` (WASM satu thread; runtime-nya disalin ke `public/ort/` saat `npm install`, tanpa CDN). WebGPU dan multithread baru dicoba bila inferensi > 1 detik di HP.
 3. Softmax → 3 kelas teratas. Bila teratas < ambang, status "Tidak yakin".
 4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → upscale → colormap di canvas.
 5. Kartu penyakit statis ditampilkan dari `class-catalog.json` (tersedia offline).

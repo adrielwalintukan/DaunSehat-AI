@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Aset hasil salinan/export, bukan kode kita (scripts/copy-ort.mjs, training/export_placeholder.py).
+    "public/ort/**",
+    "public/model/**",
   ]),
 ]);
 

@@ -10,7 +10,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 |---|---|
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
 | M1 Training model di Colab | Berjalan: 24 kelas, paket + notebook Colab + test (#4). Training di Colab belum dijalankan |
-| M2 Web scan & hasil (inferensi di browser) | Belum mulai |
+| M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit. Masih memakai model sementara |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
 | M4 Akun & riwayat lahan | Belum mulai |
 | M5 Peta sebaran penyakit | Belum mulai |
@@ -61,6 +61,16 @@ cd web
 npm ci
 npm run dev
 ```
+
+`npm ci` juga menyalin runtime WASM onnxruntime ke `web/public/ort/`. Halaman `/scan` butuh model di `web/public/model/`. Selama model asli belum ada di HF Hub, buat **model sementara berbobot acak** (hasilnya tidak bermakna, hanya untuk mengembangkan UI). Butuh venv training ([training/README.md](training/README.md)):
+
+```powershell
+cd training
+$env:PYTHONIOENCODING = "utf-8"
+..\.venv\Scripts\python export_placeholder.py
+```
+
+Untuk memakai model asli, isi `NEXT_PUBLIC_MODEL_BASE_URL` di `web/.env.local` (lihat `web/.env.example`).
 
 Pemeriksaan yang sama dengan CI:
 
