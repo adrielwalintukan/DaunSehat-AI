@@ -1,26 +1,151 @@
+/* Hallmark · theme: garden (by request) · genre: editorial · shape: app screen (scan) · signature: heatmap yang menyapu daun · Docs/design-system.md */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, tema Garden dipakai apa adanya; gerak ditambah hanya di momen scan karena pemilik meminta UI beranimasi */
 @import "tailwindcss";
 
+/* static: semua token selalu jadi variabel :root, termasuk --heat-* yang hanya dibaca JS (heatmap). */
+@theme static {
+  --color-paper: oklch(95.8% 0.024 90);
+  --color-paper-2: oklch(92.6% 0.03 90);
+  --color-paper-3: oklch(89% 0.034 90);
+  --color-ink: oklch(23% 0.05 152);
+  --color-ink-2: oklch(33% 0.048 150);
+  --color-muted: oklch(46% 0.034 142);
+  --color-rule: oklch(83% 0.024 112);
+  --color-rule-2: oklch(68% 0.042 138);
+  --color-accent: oklch(46% 0.135 142);
+  --color-accent-hover: oklch(40% 0.13 142);
+  --color-accent-2: oklch(86% 0.075 128);
+  --color-accent-ink: oklch(97% 0.015 95);
+  --color-focus: oklch(46% 0.135 142);
+  --color-moss: oklch(46% 0.135 142 / 0.11);
+  --color-clay: oklch(54% 0.14 46 / 0.1);
+  --color-unsure: oklch(48% 0.13 46);
+  /* Skala heatmap: oat transparan -> jerami -> clay -> bata (kontras dengan daun hijau) */
+  --heat-0: oklch(95% 0.03 90 / 0);
+  --heat-1: oklch(88% 0.14 95 / 0.55);
+  --heat-2: oklch(68% 0.17 55 / 0.7);
+  --heat-3: oklch(52% 0.19 30 / 0.8);
+  --radius-card: 4px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius-pill: 999px;
+  --dur-short: 160ms;
+  --dur-mid: 280ms;
+  --dur-long: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-vollkorn), ui-serif, Georgia, serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-caption: var(--font-newsreader), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  scrollbar-color: var(--color-rule-2) var(--color-paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-variant-numeric: oldstyle-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-ink);
+  letter-spacing: -0.012em;
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+a {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+
+a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* Satu gaya tombol utama (pill hijau daun) dan satu tombol bergaris. */
+.btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 1.25rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+}
+
+.btn:hover {
+  background: var(--color-paper-2);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.btn-primary:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

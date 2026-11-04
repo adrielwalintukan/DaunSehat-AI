@@ -127,7 +127,7 @@ Prinsip: **gerak menjelaskan apa yang terjadi**, bukan menghias. Semua gerak mem
 | Model berjalan | Garis tipis hijau menyapu foto dari atas ke bawah sekali, berulang selama inferensi | `--dur-long` per sapuan | Teks "Menganalisis…" tanpa gerak |
 | Hasil keluar | Heatmap memudar masuk dan membesar dari titik terpanas (`opacity` + `scale` 0,96 → 1, `transform-origin` di titik itu); bar keyakinan terisi berurutan, jeda 60 ms antar baris | `--dur-long` | Heatmap dan bar langsung tampil penuh |
 | Angka keyakinan | Menghitung naik ke nilai akhir, angka tabular | `--dur-long` | Nilai akhir langsung |
-| Penggeser heatmap | Mengikuti jari tanpa jeda; dilepas → *snap* halus ke posisi terdekat (25/50/75%) | `--dur-short` | Tanpa snap |
+| Penggeser heatmap | Mengikuti jari tanpa jeda, berhenti di posisi jari dilepas (tanpa snap) | — | Sama |
 | Lembar & dialog | Naik dari bawah (Sheet) dengan pegas lembut | `--dur-mid` | Fade saja |
 | Insight streaming | Kursor tipis di akhir teks, teks muncul per potongan | — | Sama (bukan animasi dekoratif) |
 | Tombol & link | Pill menggelap satu tingkat; garis bawah link berubah hijau | `--dur-short` | Sama |
