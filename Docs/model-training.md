@@ -52,7 +52,7 @@ Notebook `training/daunsehat_train.ipynb`, runtime GPU T4 gratis. Logikanya ada 
 
 1. **Data:** PlantVillage dan PlantDoc di-clone dari GitHub; dua arsip padi diunduh manual dari Mendeley ke Drive. Folder dipetakan ke `key` lewat `sources.py`; folder yang tidak dikenal dilaporkan, dan notebook berhenti bila ada kelas tanpa data latih.
 2. **Split:** PlantDoc memakai split bawaannya (`test/` = set uji lapangan). Sumber lain 80/10/10 per kelas dengan seed tetap; test BD5 masuk set uji lapangan, test PlantVillage dan Sethy masuk set uji lab. Duplikat dikenali dengan average hash 8×8 yang tahan rotasi 90° dan flip (nilai terkecil dari 8 orientasi gambar asli), dan dibuang di dua tahap: **di dalam tiap sumber sebelum split** (dataset Sethy berisi banyak salinan hasil augmentasi; saat dicoba di Colab, sekitar 950 gambar uji/val padi identik dengan gambar latih), lalu gambar val/test yang sama dengan gambar latih dari sumber mana pun. Salinan hasil crop, zoom, atau ubah warna tidak tertangkap.
-3. **Augmentasi:** RandomResizedCrop (skala 0,5 sampai 1), flip horizontal dan vertikal, rotasi 25°, color jitter, blur. Penggantian latar polos PlantVillage **tidak** dikerjakan di versi pertama; dikerjakan bila akurasi lapangan jauh di bawah target.
+3. **Augmentasi:** v1: RandomResizedCrop (skala 0,5 sampai 1), flip horizontal dan vertikal, rotasi 25°, color jitter, blur. v2 menambah penggantian latar PlantVillage, crop lebih kecil, perspektif, dan kompresi JPEG (§7).
 4. **Model:** `timm` `efficientnet_b0` pretrained ImageNet, input 224 px.
 5. **Latih:** dua tahap. Head saja 3 epoch, lalu seluruh jaringan 15 sampai 25 epoch, AdamW, cosine LR, label smoothing 0,1, mixed precision, early stopping pada akurasi validasi. Ketidakseimbangan kelas ditangani dengan weighted sampler.
 6. **Evaluasi:** lihat §5.
@@ -113,3 +113,17 @@ Catatan jujur:
 Kedua varian int8 jauh di luar batas selisih ≤ 1 poin, jadi web memakai fp32. Unduhan pertama lebih besar (16,6 MB), tetapi hanya sekali karena di-cache. Opsi bila ukuran jadi masalah: fp16, kalibrasi persentil/entropi, atau mengecualikan blok depthwise/SE dari kuantisasi.
 
 **Cek tambahan: foto lapangan Wikimedia Commons.** Lima foto berlisensi bebas di luar data latih (`training/make_samples.py`, dipakai juga sebagai "Coba contoh" di web). Hanya hawar daun jagung yang benar (100%). Hawar daun tomat 40% ke bercak kering kentang (benar di urutan 2), septoria tomat salah yakin 92% ke bercak kering kentang, bercak bakteri cabai salah total, bercak coklat padi tertukar dengan blas (54%). Resize penuh vs crop tengah memberi hasil serupa, jadi masalahnya generalisasi ke foto kebun, bukan pra-proses. Ini alasan utama model v2: augmentasi untuk foto lapangan (penggantian latar PlantVillage, crop kecil, blur/noise) dan bobot PlantDoc lebih besar.
+
+## 7. Model v2 (untuk foto lapangan)
+
+Alasan: v1 hanya benar pada 1 dari 5 foto Commons dan 65% di PlantDoc (§6). Perubahan, semuanya di `daunsehat_train/train.py` dan notebook:
+
+| Perubahan | Isi |
+|---|---|
+| Penggantian latar | `BackgroundSwap`: 50% gambar PlantVillage latih memakai versi `raw/segmented` (latar hitam) yang ditempel ke potongan foto PlantDoc latih yang diburamkan kuat (sigma 4 sampai 10), supaya bercak di daun latar tidak terbaca |
+| Augmentasi | RandomResizedCrop skala 0,3 sampai 1, perspektif (p 0,3), blur sigma sampai 3 (p 0,4), kompresi JPEG kualitas 40 sampai 95 (p 0,3), color jitter sedikit lebih kuat |
+| Bobot sumber | PlantDoc diambil 3× lebih sering di sampler (di atas penyeimbangan kelas) |
+| Cek tambahan | `test_commons`: 5 foto Commons dari `web/src/features/samples/samples.json` |
+| Checkpoint | `MyDrive/daunsehat/runs/effnetb0_v2.pt`, versi `effnetb0v2-fp32@<sha8>`; v1 tidak tertimpa |
+
+Model v2 dipakai web hanya bila PlantDoc top-1 naik dan uji lab tetap ≥ 95%. Bila tidak naik, web tetap memakai v1 dan hasilnya dicatat di sini. Training v2 kemungkinan lebih lambat karena setiap gambar PlantVillage membuka dua berkas tambahan.
