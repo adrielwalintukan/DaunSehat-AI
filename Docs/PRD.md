@@ -68,7 +68,7 @@ Kriteria penerimaan ditulis agar bisa diuji.
 
 | Aturan | Nilai awal |
 |---|---|
-| Ambang "Tidak yakin" | Keyakinan teratas < 0,50 (disetel ulang setelah evaluasi M1) |
+| Ambang "Tidak yakin" | Keyakinan teratas < 0,50 (kalibrasi M1 memberi 0,30; web tetap memakai 0,50) |
 | Kuota Gemini (insight + pesan chat) | 20 per akun per hari, reset 00.00 WITA |
 | Tamu | Scan di browser tanpa batas; insight dan chat butuh login |
 | Ukuran foto yang disimpan | Sisi terpanjang 512 px, JPEG, ≤ 300 KB |
@@ -87,5 +87,5 @@ Target dan cara ukur ada di [model-training.md §5](model-training.md#5-evaluasi
 | Saran pestisida yang salah atau berbahaya | Guardrail prompt, utamakan PHT (pengendalian hama terpadu), tanpa dosis selain "ikuti label", arahkan ke PPL |
 | Data peta dipalsukan | Hanya akun login, rate limit, validasi daun Gemini sebelum masuk peta, ambang ≥ 3 pengguna |
 | Lokasi pengguna bocor | Pembulatan di browser, agregasi, ambang k-anonimitas (lihat [security-privacy.md](security-privacy.md)) |
-| Model terlalu berat untuk HP murah | EfficientNet-B0 int8 (sekitar 6 MB), inferensi di Web Worker, fallback WASM bila WebGPU tidak ada |
+| Model terlalu berat untuk HP murah | EfficientNet-B0 ONNX fp32 (16,6 MB, di-cache setelah unduhan pertama; int8 ditolak karena akurasi turun jauh), inferensi di Web Worker, fallback WASM bila WebGPU tidak ada |
 | Lisensi dataset tidak mengizinkan | Cek lisensi tiap dataset di M1 sebelum dipakai, catat di model card |

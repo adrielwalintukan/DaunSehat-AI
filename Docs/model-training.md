@@ -57,18 +57,18 @@ Notebook `training/daunsehat_train.ipynb`, runtime GPU T4 gratis. Logikanya ada 
 5. **Latih:** dua tahap. Head saja 3 epoch, lalu seluruh jaringan 15 sampai 25 epoch, AdamW, cosine LR, label smoothing 0,1, mixed precision, early stopping pada akurasi validasi. Ketidakseimbangan kelas ditangani dengan weighted sampler.
 6. **Evaluasi:** lihat §5.
 7. **Kalibrasi:** temperature scaling pada set validasi; suhu `T` sudah dimasukkan ke output `logits` ONNX, jadi browser cukup menghitung softmax. Ambang "Tidak yakin" = ambang terendah (0,30 sampai 0,95) yang membuat akurasi prediksi di atas ambang ≥ 90% pada set validasi.
-8. **Export:** ONNX opset 18 (exporter `torch.export`, satu berkas tanpa *external data*) dengan output `logits` dan `features`, lalu kuantisasi **statis** int8 format QDQ per-channel dengan sekitar 200 gambar validasi sebagai kalibrasi. Kuantisasi dinamis tidak dipakai karena hanya mengecilkan layer linear, bukan konvolusi. Disimpan juga `classifier.json` (bobot `[N, 1280]` + bias untuk CAM) dan `model_card.json`.
+8. **Export:** ONNX opset 18 (exporter `torch.export`, satu berkas tanpa *external data*) dengan output `logits` dan `features`, disimpan sebagai **fp32** `model.onnx` (16,6 MB). Kuantisasi int8 dicoba dan ditolak (lihat §6). Disimpan juga `classifier.json` (bobot `[N, 1280]` + bias untuk CAM) dan `model_card.json`.
 9. **Unggah:** ke model repo HF Hub publik `adrielwalintukan/daunsehat-effnetb0`, catat hash commit untuk URL di web.
 
 ## 4. Kenapa EfficientNet-B0
 
-| Kandidat | Ukuran int8 (perkiraan) | Catatan |
+| Kandidat | Ukuran int8 (perkiraan, sebelum diuji) | Catatan |
 |---|---|---|
 | **EfficientNet-B0** | Sekitar 6 MB | Seimbang antara akurasi dan kecepatan di HP; head GAP + linear cocok untuk CAM |
 | MobileNetV3-Large | Sekitar 5 MB | Lebih cepat, biasanya sedikit kurang akurat; cadangan bila B0 lambat di HP murah |
 | ConvNeXt-Tiny | Sekitar 28 MB | Lebih akurat, tetapi terlalu berat untuk unduhan pertama dan offline |
 
-Ukuran di atas perkiraan; angka sebenarnya dicatat di `model_card.json` setelah export.
+Ukuran di atas perkiraan awal untuk int8. Model yang dipakai sekarang fp32, 16,6 MB (§6).
 
 ## 5. Evaluasi dan target
 
@@ -77,7 +77,37 @@ Ukuran di atas perkiraan; angka sebenarnya dicatat di `model_card.json` setelah 
 | Akurasi top-1 | Uji PlantVillage | ≥ 95% |
 | Akurasi top-1 | Uji lapangan (PlantDoc + foto sendiri) | ≥ 55% |
 | Akurasi top-3 | Uji lapangan | ≥ 75% |
-| Selisih top-1 ONNX int8 vs PyTorch fp32 | Uji PlantVillage | ≤ 1 poin persen |
+| Selisih top-1 ONNX vs PyTorch | Uji lab | ≤ 1 poin persen |
 | Waktu inferensi | HP Android kelas menengah, WASM | ≤ 1 detik |
 
 Target lapangan adalah tebakan awal karena foto lapangan jauh lebih sulit; angka ini ditinjau ulang setelah training pertama dan dicatat di roadmap. Semua metrik ditulis di `model_card.json` dan ditampilkan apa adanya di halaman "Tentang model", termasuk bila di bawah target.
+
+## 6. Hasil training pertama
+
+Model `effnetb0-fp32@6e87e4c2`, HF Hub commit `e90fea70fecf90e61f5c0066c75cf6a4ffccdef3`. Suhu kalibrasi `T` = 0,520; ambang "Tidak yakin" hasil kalibrasi 0,30, tetapi web memakai minimal 0,50 sesuai aturan bisnis PRD.
+
+| Set | n | Top-1 | Top-3 | Target |
+|---|---|---|---|---|
+| Validasi | 2.821 | 99,65% | 100% | |
+| Uji lab (PlantVillage + Sethy) | 2.631 | 99,51% | 99,89% | ≥ 95%: tercapai |
+| Uji lapangan (PlantDoc + BD5) | 300 | 87,33% | 95,33% | ≥ 55% / ≥ 75%: tercapai |
+| PlantVillage saja | 2.577 | 99,57% | 99,92% | |
+| **PlantDoc saja** | 112 | **65,18%** | **87,50%** | |
+| Rice Sethy saja | 54 | 96,30% | 98,15% | |
+| Rice BD5 saja | 188 | 100% | 100% | |
+
+Catatan jujur:
+
+- **Angka lapangan yang paling bisa dipercaya adalah PlantDoc (65% top-1).** Gabungan "uji lapangan" 87% terangkat oleh BD5 yang 100%. Kemungkinan besar foto BD5 di uji dan latih diambil dalam kondisi yang sangat mirip (sesi, latar, kamera yang sama), jadi model mengenali gaya foto, bukan hanya penyakit.
+- Kelas padi kecil setelah duplikat dibuang (misalnya hawar daun bakteri 73 gambar latih, bercak coklat 96), sehingga akurasi padi di foto petani belum teruji dengan baik.
+- Foto lapangan sendiri belum dikumpulkan; target lapangan ditinjau ulang setelah ada.
+
+**Kuantisasi.** Diukur pada subset 826 gambar (seperlima uji lab + seluruh uji lapangan) di onnxruntime CPU Colab:
+
+| Varian | Top-1 subset | Ukuran | Waktu per gambar |
+|---|---|---|---|
+| **fp32 (dipakai)** | 94,92% | 16,6 MB | 28 ms |
+| int8 statis QDQ per-channel, kalibrasi MinMax ~200 gambar | 73,76% | 5,2 MB | 39 ms |
+| int8 dinamis | 4,11% | 4,5 MB | 214 ms |
+
+Kedua varian int8 jauh di luar batas selisih ≤ 1 poin, jadi web memakai fp32. Unduhan pertama lebih besar (16,6 MB), tetapi hanya sekali karena di-cache. Opsi bila ukuran jadi masalah: fp16, kalibrasi persentil/entropi, atau mengecualikan blok depthwise/SE dari kuantisasi.

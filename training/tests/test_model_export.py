@@ -5,7 +5,7 @@ import onnxruntime as ort
 import pytest
 import torch
 
-from daunsehat_train.export import export_onnx, quantize_int8, write_classifier_json
+from daunsehat_train.export import export_onnx, write_classifier_json
 from daunsehat_train.model import CamExport, cam, choose_threshold, classifier_weights, create_model, fit_temperature
 
 N = 24
@@ -51,9 +51,9 @@ def test_threshold_picks_lowest_value_reaching_target():
     assert choose_threshold(max_prob, np.zeros(5, dtype=bool)) == 0.95
 
 
-def test_onnx_fp32_matches_torch_and_int8_runs(model, tmp_path):
+def test_onnx_matches_torch(model, tmp_path):
     wrapper = CamExport(model, temperature=1.5)
-    fp32, int8 = tmp_path / "m.onnx", tmp_path / "m.int8.onnx"
+    fp32 = tmp_path / "m.onnx"
     export_onnx(wrapper, fp32)
 
     x = np.random.default_rng(0).standard_normal((1, 3, 224, 224)).astype(np.float32)
@@ -62,12 +62,6 @@ def test_onnx_fp32_matches_torch_and_int8_runs(model, tmp_path):
     o_logits, o_features = ort.InferenceSession(str(fp32)).run(None, {"image": x})
     np.testing.assert_allclose(o_logits, t_logits.numpy(), rtol=1e-3, atol=1e-3)
     np.testing.assert_allclose(o_features, t_features.numpy(), rtol=1e-3, atol=1e-3)
-
-    calibration = [np.random.default_rng(i).standard_normal((1, 3, 224, 224)).astype(np.float32) for i in range(4)]
-    quantize_int8(fp32, int8, calibration)
-    q_logits, q_features = ort.InferenceSession(str(int8)).run(None, {"image": x})
-    assert q_logits.shape == (1, N) and q_features.shape == o_features.shape
-    assert int8.stat().st_size < fp32.stat().st_size / 2
 
     write_classifier_json(model, tmp_path / "classifier.json")
     head = json.loads((tmp_path / "classifier.json").read_text())

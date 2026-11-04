@@ -4,7 +4,7 @@ Pipeline training model klasifikasi penyakit daun. Desain lengkap: [Docs/model-t
 
 | Berkas | Isi |
 |---|---|
-| `daunsehat_train.ipynb` | Notebook Google Colab: data → latih → kalibrasi → evaluasi → export ONNX int8 → unggah HF Hub |
+| `daunsehat_train.ipynb` | Notebook Google Colab: data → latih → kalibrasi → evaluasi → export ONNX → unggah HF Hub |
 | `daunsehat_train/` | Logika yang dipanggil notebook: `sources.py` (folder dataset → kelas), `data.py` (indeks, split, buang duplikat), `model.py` (model, wrapper CAM, kalibrasi), `train.py`, `export.py` |
 | `class_catalog.json` | Sumber kebenaran kelas (24 kelas). Teks gejala dan penanganan masih draf (`"reviewed": false`) |
 | `tests/` | pytest dengan model acak dan gambar buatan; tidak butuh dataset atau GPU |

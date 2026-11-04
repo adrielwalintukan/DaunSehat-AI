@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  C[Colab: PyTorch + timm] -->|export ONNX int8| H[(HF Hub: model repo)]
+  C[Colab: PyTorch + timm] -->|export ONNX| H[(HF Hub: model repo)]
   B[Browser / PWA] -->|unduh model, di-cache SW| H
   B -->|onnxruntime-web di Web Worker| B
   B -->|HTTPS| W[web: Route Handler Next.js]
@@ -21,7 +21,7 @@ flowchart LR
 | Keputusan | Alasan | Konsekuensi |
 |---|---|---|
 | Klasifikasi (bukan deteksi kotak) | Label klasifikasi sudah tersedia dalam jumlah besar; dataset dengan bounding box daun sakit kecil (pengalaman DentaVision: mAP50 0,33) | Satu foto = satu prediksi. Pengguna diminta memotret satu daun |
-| Inferensi di browser, tanpa server Python | EfficientNet-B0 int8 sekitar 6 MB cukup ringan; offline jadi mungkin; tidak ada HF Space yang tidur (cold start); foto tidak keluar dari HP untuk dianalisis | Hasil prediksi datang dari klien, jadi tidak bisa dipercaya penuh oleh server (lihat §6 dan [security-privacy.md](security-privacy.md)) |
+| Inferensi di browser, tanpa server Python | EfficientNet-B0 ONNX fp32 16,6 MB masih wajar untuk unduhan sekali lalu di-cache; offline jadi mungkin; tidak ada HF Space yang tidur (cold start); foto tidak keluar dari HP untuk dianalisis | Hasil prediksi datang dari klien, jadi tidak bisa dipercaya penuh oleh server (lihat §6 dan [security-privacy.md](security-privacy.md)) |
 | CAM, bukan Grad-CAM | EfficientNet berakhir dengan global average pooling + satu layer linear. Untuk arsitektur ini Grad-CAM sama dengan CAM (beda skala saja), dan CAM tidak butuh gradien, jadi bisa dihitung di browser dari output ONNX | Model ONNX punya dua output: `logits` dan `features` |
 | Supabase, Next.js, Gemini sama dengan DentaVision | Pola auth, RLS, kuota atomik, dan Route Handler Gemini bisa dipakai ulang | Satu bahasa (TypeScript) untuk semua logika aplikasi |
 | Service worker ditulis tangan (`public/sw.js`) | Kebutuhannya kecil (cache app shell, model, kartu penyakit); plugin PWA untuk Next.js 16 + Turbopack masih perlu dicek kecocokannya | Strategi cache dikelola sendiri dan diuji manual di M6 |
@@ -67,19 +67,19 @@ Docs/
 | Bobot klasifier | `classifier.json`: matriks `[N, C]` + bias, dipakai untuk CAM |
 | Metadata | `model_card.json`: versi, sha256, metrik, ambang "Tidak yakin" |
 
-Versi model ditulis `effnetb0-int8@<sha256-8>` dan disimpan bersama setiap scan.
+Versi model ditulis `effnetb0-fp32@<sha256-8>` dan disimpan bersama setiap scan.
 
 ### 4.2 Alur
 
 1. Foto dari kamera/galeri → crop persegi dari tengah → resize 224 px di canvas (`web/src/features/scan/image.ts`). Crop manual oleh pengguna belum ada; ditambahkan bila foto lapangan sering meleset.
-2. Web Worker (`inference.worker.ts`) memuat `model_card.json`, `classifier.json`, dan `model.int8.onnx` sekali, menolak model yang sha256-nya tidak cocok dengan versi di model card, lalu menjalankan inferensi dengan `onnxruntime-web` (WASM satu thread; runtime-nya disalin ke `public/ort/` saat `npm install`, tanpa CDN). WebGPU dan multithread baru dicoba bila inferensi > 1 detik di HP.
-3. Softmax → 3 kelas teratas. Bila teratas < ambang, status "Tidak yakin".
+2. Web Worker (`inference.worker.ts`) memuat `model_card.json`, `classifier.json`, dan `model.onnx` sekali, menolak model yang sha256-nya tidak cocok dengan versi di model card, lalu menjalankan inferensi dengan `onnxruntime-web` (WASM satu thread; runtime-nya disalin ke `public/ort/` saat `npm install`, tanpa CDN). WebGPU dan multithread baru dicoba bila inferensi > 1 detik di HP.
+3. Softmax → 3 kelas teratas. Bila teratas < max(ambang di model card, 0,50), status "Tidak yakin".
 4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → upscale → colormap di canvas.
 5. Kartu penyakit statis ditampilkan dari `class-catalog.json` (tersedia offline).
 
 ### 4.3 Hosting model
 
-Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat hash commit (bukan `main`), sehingga versi yang dipakai web tetap. Service worker menyimpannya di Cache Storage. File model tidak pernah di-commit ke repo ini.
+Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat hash commit (bukan `main`), sehingga versi yang dipakai web tetap. Hash commit dikunci di `inference.worker.ts` dan bisa ditimpa `NEXT_PUBLIC_MODEL_BASE_URL` (mis. `/model` untuk model sementara). Service worker menyimpannya di Cache Storage. File model tidak pernah di-commit ke repo ini.
 
 ## 5. Route Handler (`web/src/app/api`)
 
@@ -145,7 +145,7 @@ gemini_usage (user_id uuid, day date, count int, primary key (user_id, day))
 
 | Lapisan | Alat | Yang diuji |
 |---|---|---|
-| Model | Notebook (sel evaluasi) | Akurasi, confusion matrix, akurasi lapangan, selisih ONNX vs PyTorch (top-1 harus sama pada set uji), selisih int8 vs fp32 |
+| Model | Notebook (sel evaluasi) | Akurasi, confusion matrix, akurasi lapangan, selisih ONNX vs PyTorch (top-1 harus sama pada set uji) |
 | Web unit | Vitest | Softmax/top-3, CAM, pembulatan grid, antrean offline, skema Zod |
 | Route Handler | Vitest + mock Gemini/Supabase | Kuota, idempotensi `/api/scans`, penolakan grid tidak valid |
 | Database | pgTAP | RLS per tabel, `consume_quota` atomik, `disease_map` ambang ≥ 3 pengguna |

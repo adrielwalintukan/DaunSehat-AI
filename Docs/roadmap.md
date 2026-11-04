@@ -5,7 +5,7 @@ Setiap milestone dikerjakan lewat Issue + PR ke `development`, seperti DentaVisi
 | Milestone | Isi | Selesai bila |
 |---|---|---|
 | **M0 Fondasi** | Docs, repo GitHub, branch `main` + `development`, template PR, skeleton `web/` + `supabase/` + `training/`, CI | CI hijau pada skeleton |
-| **M1 Model** | Pilih dataset padi, cek lisensi, notebook Colab lengkap, `class_catalog.json` final, export ONNX int8, unggah HF Hub, `model_card.json` | Metrik di [model-training.md §5](model-training.md#5-evaluasi-dan-target) tercatat (target tercapai atau dijelaskan) |
+| **M1 Model** | Pilih dataset padi, cek lisensi, notebook Colab lengkap, `class_catalog.json` final, export ONNX, unggah HF Hub, `model_card.json` | Metrik di [model-training.md §5](model-training.md#5-evaluasi-dan-target) tercatat (target tercapai atau dijelaskan) |
 | **M2 Scan** | Kamera/galeri + crop, Worker onnxruntime-web, top-3, heatmap CAM, kartu penyakit, "Coba contoh", halaman Tentang model | US-1 lulus di HP sungguhan |
 | **M3 Gemini** | Validasi daun, insight streaming, chat penyuluh AI, kuota | US-2 lulus, eval prompt §5 dicatat |
 | **M4 Akun & lahan** | Auth Google + email, tabel + RLS + pgTAP, simpan scan, lahan, riwayat, hapus data | US-3 lulus |

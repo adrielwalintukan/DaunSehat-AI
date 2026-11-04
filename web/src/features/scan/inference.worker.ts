@@ -32,8 +32,12 @@ type ModelCard = {
   placeholder?: boolean;
 };
 
-// Model asli: URL HF Hub yang memuat hash commit (Docs/architecture.md §4.3). Default: model lokal di public/model.
-const MODEL_BASE = process.env.NEXT_PUBLIC_MODEL_BASE_URL || "/model";
+// URL HF Hub dengan hash commit, supaya isi model tak berubah diam-diam (Docs/architecture.md §4.3).
+const MODEL_BASE =
+  process.env.NEXT_PUBLIC_MODEL_BASE_URL ||
+  "https://huggingface.co/adrielwalintukan/daunsehat-effnetb0/resolve/e90fea70fecf90e61f5c0066c75cf6a4ffccdef3";
+// Aturan bisnis PRD: di bawah 50% selalu "Tidak yakin", walau ambang kalibrasi model lebih rendah.
+const MIN_CONFIDENCE = 0.5;
 
 ort.env.wasm.wasmPaths = "/ort/";
 // shortcut: satu thread WASM (tanpa COOP/COEP); coba WebGPU/multithread bila inferensi > 1 detik di HP.
@@ -69,7 +73,7 @@ function load(): Promise<Loaded> {
       fetchOk(`${MODEL_BASE}/classifier.json`).then(
         (r) => r.json() as Promise<{ weight: number[][] }>,
       ),
-      fetchOk(`${MODEL_BASE}/model.int8.onnx`).then((r) => r.arrayBuffer()),
+      fetchOk(`${MODEL_BASE}/model.onnx`).then((r) => r.arrayBuffer()),
     ]);
     // Model yang tertukar atau rusak ditolak (Docs/security-privacy.md §3).
     const expected = card.version.split("@")[1];
@@ -109,7 +113,11 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       id: data.id,
       ok: true,
       top3,
-      unsure: top3[0].prob < card.unsure_threshold,
+      unsure:
+        top3[0].prob <
+        (card.placeholder
+          ? card.unsure_threshold
+          : Math.max(card.unsure_threshold, MIN_CONFIDENCE)),
       cam: cam(features, weight, channels, top3[0].classId),
       camSide,
       modelVersion: card.version,
