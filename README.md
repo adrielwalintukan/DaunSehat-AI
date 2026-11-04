@@ -9,8 +9,8 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | Milestone | Status |
 |---|---|
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
-| M1 Training model di Colab | Berjalan: 24 kelas, paket + notebook Colab + test (#4). Training di Colab belum dijalankan |
-| M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit. Masih memakai model sementara |
+| M1 Training model di Colab | Berjalan (#4): model pertama terlatih, top-1 uji lab 99,5%, PlantDoc 65,2%, di HF Hub ([metrik](Docs/model-training.md#6-hasil-training-pertama)) |
+| M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit. Memakai model asli dari HF Hub |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
 | M4 Akun & riwayat lahan | Belum mulai |
 | M5 Peta sebaran penyakit | Belum mulai |
@@ -34,7 +34,7 @@ Beda utama dengan DentaVision AI: **tidak ada server inferensi Python.** Model k
 
 | Bagian | Stack |
 |---|---|
-| `training/` | Notebook Google Colab: PyTorch, timm (EfficientNet-B0), export ONNX + kuantisasi int8 |
+| `training/` | Notebook Google Colab: PyTorch, timm (EfficientNet-B0), export ONNX |
 | `web/` | Next.js 16 (App Router), TypeScript strict, Tailwind v4, shadcn/ui, onnxruntime-web (Web Worker), MapLibre GL |
 | `supabase/` | Postgres + RLS, Auth (Google, email), Storage privat, pgTAP |
 | AI teks | Gemini lewat Route Handler (model sama dengan DentaVision, lihat [Docs/ai-design.md](Docs/ai-design.md)) |
@@ -62,15 +62,15 @@ npm ci
 npm run dev
 ```
 
-`npm ci` juga menyalin runtime WASM onnxruntime ke `web/public/ort/`. Halaman `/scan` butuh model di `web/public/model/`. Selama model asli belum ada di HF Hub, buat **model sementara berbobot acak** (hasilnya tidak bermakna, hanya untuk mengembangkan UI). Butuh venv training ([training/README.md](training/README.md)):
+`npm ci` juga menyalin runtime WASM onnxruntime ke `web/public/ort/`. Halaman `/scan` memuat model asli (16,6 MB) dari HF Hub pada scan pertama dan memakainya ulang selama halaman terbuka (cache offline menyusul di M6).
+
+Untuk bekerja tanpa internet, buat **model sementara berbobot acak** di `web/public/model/` (hasilnya tidak bermakna) lalu isi `NEXT_PUBLIC_MODEL_BASE_URL=/model` di `web/.env.local`. Butuh venv training ([training/README.md](training/README.md)):
 
 ```powershell
 cd training
 $env:PYTHONIOENCODING = "utf-8"
 ..\.venv\Scripts\python export_placeholder.py
 ```
-
-Untuk memakai model asli, isi `NEXT_PUBLIC_MODEL_BASE_URL` di `web/.env.local` (lihat `web/.env.example`).
 
 Pemeriksaan yang sama dengan CI:
 
