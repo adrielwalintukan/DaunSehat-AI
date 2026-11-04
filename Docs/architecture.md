@@ -76,6 +76,7 @@ Versi model ditulis `effnetb0-fp32@<sha256-8>` dan disimpan bersama setiap scan.
 3. Softmax → 3 kelas teratas. Bila teratas < max(ambang di model card, 0,50), status "Tidak yakin".
 4. CAM kelas teratas = Σ_k w[c,k] · features[k] → ReLU → normalisasi 0 sampai 1 → pangkat 0,7 (supaya aktivasi sedang ikut terlihat) → upscale → colormap di canvas.
 5. Kartu penyakit statis ditampilkan dari `class-catalog.json` (tersedia offline).
+   Bila hasilnya penyakit (bukan "Tidak yakin" dan bukan kelas sehat), `lesions.ts` memperkirakan bercak dari warna piksel 224 px: coklat/jingga jenuh, di dalam area daun (cukup banyak hijau di sekitarnya), di dalam area CAM ≥ 0,15, dan tidak menyambung ke latar berwarna sama. Hasilnya mask bercak, jumlah bercak, dan perkiraan persen luas daun. Ini aturan citra, bukan model, dan selalu diberi label "perkiraan". Batasan yang diketahui: bercak abu-abu atau pucat dan foto kanopi (banyak daun) sering terlewat.
 6. "Coba contoh" memakai foto Wikimedia Commons di `public/samples/` lewat alur yang sama (inferensi asli), lalu menampilkan label sebenarnya. Hero landing memakai hasil yang sudah dihitung `training/make_samples.py` (`samples.json`), dan halaman Tentang model membaca salinan `model_card.json` (`web/src/features/model/model-card.json`).
 
 ### 4.3 Hosting model

@@ -111,6 +111,7 @@ Font dimuat lewat `next/font/google` (tanpa tag `<link>`). Tidak ada font mono d
 | **Bingkai kamera** | Viewfinder persegi dengan sudut garis tipis dan petunjuk satu baris ("Satu daun, cahaya terang"). Tombol potret besar di jangkauan jempol, galeri di sampingnya |
 | **Lembar hasil** | Foto di atas; di bawahnya nama penyakit (Vollkorn), tanaman dan keyakinan dalam bahasa ("kemungkinan besar"), lalu 3 kandidat sebagai baris bergaris tipis dengan bar keyakinan dan angka tabular |
 | **Penggeser heatmap** | Garis vertikal yang bisa digeser di atas foto: kiri foto asli, kanan heatmap. Bisa disentuh, diseret, dan dioperasikan dengan panah keyboard (`role="slider"`) |
+| **Penanda bercak** | Tombol "Heatmap" / "Bercak" di bawah foto. Mode Bercak mewarnai piksel bercak dengan `--heat-2` dan tepinya `--heat-3`, memudar masuk `--dur-mid`; caption menyebut jumlah bercak dan persen luas sebagai perkiraan |
 | **Kartu penyakit** | Gejala dan penanganan singkat dari katalog, dengan caption Newsreader. Ditandai "tersedia offline" |
 | **Status "Tidak yakin"** | Band tint clay, tanpa nama penyakit, berisi 3 tips memotret ulang dan tombol "Potret ulang" |
 | **Chat penyuluh** | Gelembung datar tanpa bayangan: pesan pengguna rata kanan di `--color-paper-2`, jawaban rata kiri tanpa latar dengan garis tipis di kiri. Streaming per kata |

@@ -7,6 +7,8 @@ import { SAMPLES, type Sample } from "@/features/samples/samples";
 
 import { CATALOG, CROP_NAME } from "./catalog";
 import { prepareImage } from "./image";
+import { INPUT_SIZE } from "./inference";
+import { findLesions, type Lesions } from "./lesions";
 import { PhotoStage } from "./photo-stage";
 import { ResultPanel } from "./result-panel";
 import { useClassifier, type Prediction } from "./use-classifier";
@@ -18,6 +20,7 @@ type State =
       step: "result";
       photoUrl: string;
       prediction: Prediction;
+      lesions?: Lesions;
       sample?: Sample;
     }
   | { step: "error"; photoUrl?: string; message: string };
@@ -35,8 +38,15 @@ export function ScanScreen() {
       const prepared = await prepareImage(file);
       photoUrl = prepared.photoUrl;
       setState({ step: "analyzing", photoUrl });
+      const pixels = prepared.pixels.slice(); // buffer asli dipindah ke worker
       const prediction = await classify(prepared.pixels);
-      setState({ step: "result", photoUrl, prediction, sample });
+      const top = CATALOG[prediction.top3[0].classId];
+      // Bercak hanya dicari bila AI cukup yakin daun ini sakit.
+      const lesions =
+        prediction.unsure || top.key.endsWith("_healthy")
+          ? undefined
+          : findLesions(pixels, INPUT_SIZE, prediction.cam, prediction.camSide);
+      setState({ step: "result", photoUrl, prediction, lesions, sample });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setState({ step: "error", photoUrl, message });
@@ -73,6 +83,7 @@ export function ScanScreen() {
         <div className="space-y-4">
           {photoUrl ? (
             <PhotoStage
+              key={photoUrl}
               photoUrl={photoUrl}
               analyzing={state.step === "analyzing"}
               cam={
@@ -84,6 +95,7 @@ export function ScanScreen() {
                 top &&
                 `Heatmap: area yang paling memengaruhi dugaan ${top.name.id}`
               }
+              lesions={state.step === "result" ? state.lesions : undefined}
             />
           ) : (
             <div className="grid aspect-square w-full place-items-center rounded-card bg-paper-2 p-8 text-center text-muted">
