@@ -31,3 +31,36 @@ export function paintCam(
   }
   ctx.putImageData(img, 0, 0);
 }
+
+/** Warnai piksel bercak: isi tipis --heat-2, tepi tegas --heat-3, supaya terlihat persis apa yang dihitung. */
+export function paintMask(
+  canvas: HTMLCanvasElement,
+  mask: Uint8Array,
+  side: number,
+) {
+  const style = getComputedStyle(canvas);
+  const color = (name: string) => {
+    const probe = document.createElement("canvas").getContext("2d")!;
+    probe.fillStyle = style.getPropertyValue(name).trim();
+    probe.fillRect(0, 0, 1, 1);
+    return probe.getImageData(0, 0, 1, 1).data;
+  };
+  const fill = color("--heat-2");
+  const edge = color("--heat-3");
+  canvas.width = canvas.height = side;
+  const ctx = canvas.getContext("2d")!;
+  const img = ctx.createImageData(side, side);
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    const x = i % side;
+    const border =
+      x === 0 ||
+      x === side - 1 ||
+      !mask[i - 1] ||
+      !mask[i + 1] ||
+      !mask[i - side] ||
+      !mask[i + side];
+    img.data.set(border ? [edge[0], edge[1], edge[2], 255] : fill, i * 4);
+  }
+  ctx.putImageData(img, 0, 0);
+}
