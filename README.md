@@ -9,7 +9,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | Milestone | Status |
 |---|---|
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
-| M1 Training model di Colab | Berjalan (#4): model pertama terlatih, top-1 uji lab 99,5%, PlantDoc 65,2%, di HF Hub ([metrik](Docs/model-training.md#6-hasil-training-pertama)) |
+| M1 Training model di Colab | Selesai (#4): model v1 dipakai web, top-1 uji lab 99,5%, PlantDoc 65,2% ([metrik](Docs/model-training.md#6-hasil-training-pertama)). Model v2 untuk foto lapangan dicoba dan ditolak ([§7](Docs/model-training.md#7-model-v2-untuk-foto-lapangan)) |
 | M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit, landing dengan demo scan, "Coba contoh", halaman Tentang model. Memakai model asli dari HF Hub. Belum diuji di HP sungguhan |
 | M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
 | M4 Akun & riwayat lahan | Belum mulai |
