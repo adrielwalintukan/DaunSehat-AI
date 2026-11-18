@@ -127,3 +127,27 @@ Alasan: v1 hanya benar pada 1 dari 5 foto Commons dan 65% di PlantDoc (§6). Per
 | Checkpoint | `MyDrive/daunsehat/runs/effnetb0_v2.pt`, versi `effnetb0v2-fp32@<sha8>`; v1 tidak tertimpa |
 
 Model v2 dipakai web hanya bila PlantDoc top-1 naik dan uji lab tetap ≥ 95%. Bila tidak naik, web tetap memakai v1 dan hasilnya dicatat di sini. Training v2 kemungkinan lebih lambat karena setiap gambar PlantVillage membuka dua berkas tambahan.
+
+### Hasil v2 (ditolak)
+
+Dilatih di Colab dengan set data dan split yang sama persis dengan v1 (5.920 duplikat dibuang, jumlah per kelas identik). Checkpoint terbaik di epoch 16 (val top-1 0,9943); suhu 0,504; ambang kalibrasi 0,30.
+
+| Set | n | v1 top-1 / top-3 | v2 top-1 / top-3 |
+|---|---|---|---|
+| Uji lab | 2.631 | 99,5% / 99,9% | 99,2% / 100% |
+| Uji lapangan (gabungan) | 300 | 87,3% / 95,3% | 84,3% / 94,0% |
+| **PlantDoc** | 112 | **65,2% / 87,5%** | **58,0% / 83,9%** |
+| Padi Sethy | 54 | 96,3% / 98,2% | 98,2% / 100% |
+| Padi BD5 | 188 | 100% / 100% | 100% / 100% |
+| Foto Commons | 5 | 1 dari 5 | 3 dari 5 |
+
+Keputusan: **web tetap memakai v1**, karena PlantDoc turun dan aturan di atas mensyaratkan PlantDoc naik. v2 tidak diunggah ke HF Hub. Selisih PlantDoc hanya 8 dari 112 foto (ketidakpastian sekitar ±9 poin), dan selisih Commons hanya 2 dari 5 foto, jadi tidak ada versi yang terbukti lebih baik di foto lapangan.
+
+Dugaan penyebab (belum diuji):
+
+1. Checkpoint dipilih dari validasi yang isinya foto lab.
+2. Bobot PlantDoc 3× membuat model menghafal 1.348 foto PlantDoc latih.
+3. Latar pengganti diambil dari foto PlantDoc sendiri.
+
+Bila model dicoba lagi, langkah pertama adalah menyisihkan sebagian PlantDoc latih sebagai validasi lapangan untuk memilih checkpoint, dan memakai bobot yang lebih kecil. Foto lapangan sendiri tetap cara paling kuat untuk mengukur kemajuan.
+
