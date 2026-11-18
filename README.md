@@ -11,7 +11,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
 | M1 Training model di Colab | Berjalan (#4): model pertama terlatih, top-1 uji lab 99,5%, PlantDoc 65,2%, di HF Hub ([metrik](Docs/model-training.md#6-hasil-training-pertama)) |
 | M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit, landing dengan demo scan, "Coba contoh", halaman Tentang model. Memakai model asli dari HF Hub. Belum diuji di HP sungguhan |
-| M3 Insight & chat penyuluh AI (Gemini) | Belum mulai |
+| M3 Insight & chat penyuluh AI (Gemini) | Berjalan: login magic link + kuota Gemini per akun (RLS + pgTAP) |
 | M4 Akun & riwayat lahan | Belum mulai |
 | M5 Peta sebaran penyakit | Belum mulai |
 | M6 PWA & offline | Belum mulai |
@@ -71,6 +71,8 @@ cd training
 $env:PYTHONIOENCODING = "utf-8"
 ..\.venv\Scripts\python export_placeholder.py
 ```
+
+Login (opsional untuk scan, wajib untuk fitur AI) memakai project Supabase cloud. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di `web/.env.local` (lihat `web/.env.example`), lalu di dashboard Supabase tambahkan `http://localhost:3000/**` di Authentication → URL Configuration → Redirect URLs.
 
 Pemeriksaan yang sama dengan CI:
 

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader, Vollkorn } from "next/font/google";
 import Link from "next/link";
+import { Suspense } from "react";
+
+import { AuthNav } from "@/features/auth/auth-nav";
 
 import "./globals.css";
 
@@ -42,6 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Utama" className="flex gap-5 text-sm">
             <Link href="/scan">Scan</Link>
             <Link href="/tentang-model">Tentang model</Link>
+            <Suspense fallback={null}>
+              <AuthNav />
+            </Suspense>
           </nav>
         </header>
         {children}
