@@ -14,8 +14,8 @@ export default function LoginPage({ searchParams }: PageProps<"/masuk">) {
         <h1 className="text-4xl">Masuk</h1>
         <p>
           Scan tetap bisa dipakai tanpa akun. Akun dibutuhkan untuk penjelasan
-          dan chat penyuluh AI. Kami kirim tautan masuk ke email Anda, tanpa
-          kata sandi.
+          dan chat penyuluh AI. Masuk sekali di perangkat ini, tanpa kata sandi;
+          sesi tetap tersimpan sampai Anda menekan Keluar.
         </p>
       </div>
       <Suspense fallback={null}>
@@ -35,12 +35,13 @@ async function LoginBody({
     <>
       {failed && (
         <p role="alert" className="rounded-card bg-clay p-4">
-          Tautan sudah tidak berlaku atau dibuka di perangkat lain. Minta tautan
-          baru di bawah.
+          Gagal masuk. Tautan mungkin sudah tidak berlaku, dibuka di browser
+          lain, atau izin Google dibatalkan. Coba lagi di bawah.
         </p>
       )}
       {authEnabled ? (
-        <LoginForm />
+        // Tombol Google hanya tampil setelah provider Google diaktifkan di Supabase (README).
+        <LoginForm google={process.env.GOOGLE_AUTH_ENABLED === "true"} />
       ) : (
         <p className="rounded-card bg-paper-2 p-4">
           Fitur akun belum disiapkan di server ini.

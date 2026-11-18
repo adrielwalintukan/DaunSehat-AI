@@ -97,7 +97,12 @@ Semua input divalidasi Zod. Error memakai bentuk `{ "code": "...", "message": ".
 
 ### 5.1 Login (M3)
 
-Magic link email lewat `@supabase/ssr` dengan publishable key. `src/proxy.ts` menyegarkan sesi di setiap request (tidak mengalihkan siapa pun; scan tetap terbuka untuk tamu). Tautan email menuju `/auth/confirm`, yang menukar `code` (PKCE) atau `token_hash` menjadi sesi lalu kembali ke `/scan`. Bila env Supabase kosong (mis. build CI), fitur akun disembunyikan. Login Google menyusul setelah OAuth client dibuat.
+Dua cara masuk lewat `@supabase/ssr` dengan publishable key, tanpa kata sandi:
+
+- **Email**: `signInWithOtp` mengirim email berisi kode angka dan tautan. Kode diketik di tab yang sama lalu ditukar dengan `verifyOtp({ type: "email" })` di Server Action; ini menghindari kegagalan PKCE saat tautan dibuka aplikasi email di browser lain. Tautan tetap berlaku sebagai cadangan.
+- **Google**: `signInWithOAuth` (PKCE) dari Server Action. Tombol hanya tampil bila `GOOGLE_AUTH_ENABLED=true`, supaya tidak ada tombol rusak sebelum provider Google diaktifkan di Supabase.
+
+Tautan email dan callback Google menuju `/auth/confirm`, yang menukar `code` (PKCE) atau `token_hash` menjadi sesi lalu kembali ke `/scan`. Sesi disimpan di cookie dan `src/proxy.ts` menyegarkannya di setiap request (tidak mengalihkan siapa pun; scan tetap terbuka untuk tamu), jadi pengguna hanya perlu masuk sekali per browser sampai menekan Keluar. Bila env Supabase kosong (mis. build CI), fitur akun disembunyikan.
 
 ## 6. Skema database
 
