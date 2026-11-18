@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -29,6 +30,9 @@ export async function createClient() {
 /** Klaim JWT pengguna yang login (sudah diverifikasi), atau null. */
 export async function currentUser() {
   if (!authEnabled) return null;
+  // Tandai render ini dinamis lebih dulu: getClaims memanggil Date.now() untuk cek kedaluwarsa token,
+  // yang ditolak saat prerender dengan cacheComponents.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   return data?.claims ?? null;
