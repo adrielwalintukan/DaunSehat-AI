@@ -39,7 +39,7 @@ Bila status "Tidak yakin", insight tidak menebak penyakit; isinya cara memotret 
 
 ## 4. Kuota
 
-`consume_quota(user_id, 20)` dipanggil sebelum setiap insight dan setiap pesan chat. Gagal → 429 `quota_exceeded` dengan waktu reset. Validasi daun tidak memakai kuota pengguna, tetapi `/api/scans` dibatasi 30 permintaan per jam per akun.
+`consume_quota(20)` dipanggil Route Handler dengan sesi pengguna (bukan service role) sebelum setiap insight dan setiap pesan chat. Fungsi memakai `auth.uid()`, jadi tidak bisa menghitung kuota akun lain, dan mengembalikan `allowed`, `used`, `reset_at` (00.00 WITA berikutnya). `allowed = false` → 429 `quota_exceeded` dengan waktu reset. Validasi daun tidak memakai kuota pengguna, tetapi `/api/scans` dibatasi 30 permintaan per jam per akun.
 
 ## 5. Evaluasi prompt
 

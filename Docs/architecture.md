@@ -95,6 +95,10 @@ Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat ha
 
 Semua input divalidasi Zod. Error memakai bentuk `{ "code": "...", "message": "..." }` seperti DentaVision.
 
+### 5.1 Login (M3)
+
+Magic link email lewat `@supabase/ssr` dengan publishable key. `src/proxy.ts` menyegarkan sesi di setiap request (tidak mengalihkan siapa pun; scan tetap terbuka untuk tamu). Tautan email menuju `/auth/confirm`, yang menukar `code` (PKCE) atau `token_hash` menjadi sesi lalu kembali ke `/scan`. Bila env Supabase kosong (mis. build CI), fitur akun disembunyikan. Login Google menyusul setelah OAuth client dibuat.
+
 ## 6. Skema database
 
 ```sql
@@ -131,7 +135,7 @@ chat_messages (
 gemini_usage (user_id uuid, day date, count int, primary key (user_id, day))
 ```
 
-- **RLS:** `fields`, `scans`, `chat_messages` hanya bisa dibaca/diubah pemiliknya. `gemini_usage` tidak bisa diakses klien; hanya fungsi `consume_quota(user_id, limit)` (security definer, atomik) yang menulisnya.
+- **RLS:** `fields`, `scans`, `chat_messages` hanya bisa dibaca/diubah pemiliknya. `gemini_usage` tidak bisa diakses klien; hanya fungsi `consume_quota(p_limit)` (security definer, atomik, memakai `auth.uid()`) yang menulisnya. Fungsi ini bisa dipanggil `authenticated` lewat RPC (advisor Supabase memberi WARN); itu disengaja karena pemanggil hanya bisa menghabiskan kuotanya sendiri. Migration: `supabase/migrations/20261118000000_gemini_quota.sql`, test: `supabase/tests/quota.test.sql`.
 - **Server memeriksa ulang** grid: `grid_lat`/`grid_lng` harus kelipatan 0,05 dan berada dalam batas Indonesia; selain itu ditolak.
 - **Peta:** fungsi `disease_map()` (security definer) mengembalikan `(grid_lat, grid_lng, class_key, reports)` hanya dari scan `share_to_map`, 90 hari terakhir, dan sel dengan ≥ 3 `user_id` berbeda. Tidak ada `user_id`, `scan_id`, atau waktu persis yang keluar.
 - **Storage:** bucket `scans` privat, path `<user_id>/<scan_id>.jpg`, policy hanya pemilik. Gambar ditampilkan lewat signed URL berumur pendek.
