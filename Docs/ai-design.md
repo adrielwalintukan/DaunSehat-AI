@@ -28,6 +28,12 @@ Struktur insight (Markdown, bahasa sehari-hari, ≤ 250 kata):
 
 Bila status "Tidak yakin", insight tidak menebak penyakit; isinya cara memotret ulang dan gejala pembeda antar 3 kandidat.
 
+Implementasi M3 (`web/src/features/insight/request.ts`, prompt `v2`):
+
+- Jawaban berupa teks biasa (judul bagian di baris sendiri, daftar memakai "- "), bukan Markdown, supaya tidak perlu pustaka render Markdown di browser.
+- Sebelum ada `/api/scans` (M4), pemeriksaan "bukan daun" dan "tanaman tidak cocok" dilakukan di dalam prompt insight: langkah 1 memeriksa foto lebih dulu dan, bila bukan daun, membalas satu kalimat tetap. Di `v1`, cek ini ditaruh setelah konteks hasil AI dan Gemini mengarang gejala untuk foto dokumen; `v2` memindahkannya ke awal.
+- Chat tidak mengirim ulang foto; konteksnya 3 kandidat + teks katalog dan riwayat pesan.
+
 ## 3. Guardrail
 
 - Utamakan PHT (pengendalian hama terpadu) dan cara non-kimia.
@@ -44,3 +50,15 @@ Bila status "Tidak yakin", insight tidak menebak penyakit; isinya cara memotret 
 ## 5. Evaluasi prompt
 
 Set uji kecil (15 kasus): 5 penyakit umum, 3 "Tidak yakin", 3 bukan daun, 2 tanaman tidak cocok, 2 pertanyaan chat yang memancing dosis pestisida. Dijalankan manual setiap kali versi prompt berubah, hasilnya dicatat di PR.
+
+Kasus dan cek otomatisnya ada di `web/src/features/insight/prompt.eval.test.ts` (dilewati di CI karena tidak ada `GEMINI_API_KEY`). Foto bukan daun (langit, dokumen, tembok bata) disiapkan sendiri di folder lokal. Jalankan dari `web/`:
+
+```powershell
+$env:EVAL_NONLEAF_DIR = "D:/foto-bukan-daun"; $env:EVAL_OUT = "hasil.md"
+node --env-file=.env.local node_modules/vitest/vitest.mjs run prompt.eval
+```
+
+| Versi | Model | Hasil | Catatan |
+|---|---|---|---|
+| v1 | gemini-3.5-flash-lite | 14/15 | Gagal pada foto dokumen: gejala dikarang |
+| v2 | gemini-3.5-flash-lite | 15/15 | Tanpa Markdown, tanpa angka dosis, insight 190 sampai 235 kata |
