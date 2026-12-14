@@ -11,11 +11,11 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | M0 Fondasi (docs, repo, CI) | Selesai: dokumen desain, skeleton `web/` + `supabase/` + `training/`, CI 3 job (#1), design system "Buku Lapangan" |
 | M1 Training model di Colab | Selesai (#4): model v1 dipakai web, top-1 uji lab 99,5%, PlantDoc 65,2% ([metrik](Docs/model-training.md#6-hasil-training-pertama)). Model v2 untuk foto lapangan dicoba dan ditolak ([§7](Docs/model-training.md#7-model-v2-untuk-foto-lapangan)) |
 | M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit, landing dengan demo scan, "Coba contoh", halaman Tentang model. Memakai model asli dari HF Hub. Belum diuji di HP sungguhan |
-| M3 Insight & chat penyuluh AI (Gemini) | Berjalan: login email (kode / tautan) dan Google + kuota Gemini per akun (RLS + pgTAP) |
-| M4 Akun & riwayat lahan | Belum mulai |
-| M5 Peta sebaran penyakit | Belum mulai |
-| M6 PWA & offline | Belum mulai |
-| M7 Polish & deploy (opsional) | Belum mulai |
+| M3 Insight & chat penyuluh AI (Gemini) | Berjalan: login email (kode / tautan) dan Google + kuota Gemini per akun (RLS + pgTAP), penjelasan AI dan chat di hasil scan (prompt v2, eval 15/15) |
+| M4 Akun & riwayat lahan | Berjalan: tabel `fields`/`scans`/`chat_messages` + Storage privat (RLS + pgTAP), simpan scan dengan validasi daun Gemini, halaman Lahan, Riwayat, detail scan dengan chat tersimpan, hapus akun |
+| M5 Peta sebaran penyakit | Berjalan: opt-in "Bagikan ke peta" dengan grid 0,05° dibulatkan di browser, `disease_map()` (≥ 3 pengguna per sel dan penyakit, 90 hari, pgTAP), halaman `/peta` MapLibre + daftar teks. Tile OpenFreeMap belum dicek di browser sungguhan |
+| M6 PWA & offline | Berjalan: manifest + ikon, `public/sw.js` (halaman scan, aset, dan model di-cache), model dihangatkan saat `/scan` dibuka, antrean IndexedDB + sinkron otomatis tanpa duplikat. Diuji di Chromium dengan mode offline, belum di HP sungguhan |
+| M7 Polish & deploy (opsional) | Berjalan: halaman `/privasi` (ringkasan Docs/security-privacy.md). Belum: i18n ID/EN, tema gelap, audit Lighthouse/a11y. Deploy menunggu keputusan pemilik |
 
 Detail per milestone: [Docs/roadmap.md](Docs/roadmap.md).
 
@@ -62,7 +62,7 @@ npm ci
 npm run dev
 ```
 
-`npm ci` juga menyalin runtime WASM onnxruntime ke `web/public/ort/`. Halaman `/scan` memuat model asli (16,6 MB) dari HF Hub pada scan pertama dan memakainya ulang selama halaman terbuka (cache offline menyusul di M6).
+`npm ci` juga menyalin runtime WASM onnxruntime ke `web/public/ort/`. Halaman `/scan` memuat model asli (16,6 MB) dari HF Hub pada scan pertama dan memakainya ulang selama halaman terbuka. Service worker (cache offline) hanya aktif di build production: `npm run build` lalu `npm start`.
 
 Untuk bekerja tanpa internet, buat **model sementara berbobot acak** di `web/public/model/` (hasilnya tidak bermakna) lalu isi `NEXT_PUBLIC_MODEL_BASE_URL=/model` di `web/.env.local`. Butuh venv training ([training/README.md](training/README.md)):
 
@@ -81,6 +81,14 @@ Masuk dengan Google (opsional):
 1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application). Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. Supabase → Authentication → Sign In / Providers → Google: aktifkan, isi Client ID dan Client Secret.
 3. Isi `GOOGLE_AUTH_ENABLED=true` di `web/.env.local` (dan di env hosting), lalu jalankan ulang `npm run dev`.
+
+Tabel, RLS, bucket Storage `scans`, dan fungsi peta ada di `supabase/migrations/`. Terapkan ke project cloud sekali setiap ada migration baru (butuh Supabase CLI yang sudah `supabase link`):
+
+```powershell
+supabase db push
+```
+
+Penjelasan dan chat AI butuh `GEMINI_API_KEY` di `web/.env.local` (hanya dibaca server). `GEMINI_MODEL` opsional, bawaannya `gemini-3.5-flash-lite`.
 
 Pemeriksaan yang sama dengan CI:
 

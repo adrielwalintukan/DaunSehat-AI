@@ -10,7 +10,10 @@ import {
   type Candidate,
 } from "./inference";
 
-export type WorkerRequest = { id: number; pixels: Uint8ClampedArray };
+export type WorkerRequest =
+  | { id: number; pixels: Uint8ClampedArray }
+  /** Muat model lebih awal (dan biarkan service worker menyimpannya) tanpa menjalankan inferensi. */
+  | { id: number; warm: true };
 export type WorkerResponse =
   | {
       id: number;
@@ -95,6 +98,10 @@ function load(): Promise<Loaded> {
 }
 
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
+  if ("warm" in data) {
+    load().catch(() => {}); // gagal (mis. offline) dicoba lagi saat scan pertama
+    return;
+  }
   try {
     const started = performance.now();
     const { session, weight, channels, card } = await load();

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuthNav } from "@/features/auth/auth-nav";
+import { OfflineSync } from "@/features/offline/offline-sync";
 
 import "./globals.css";
 
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
   title: "DaunSehat AI",
   description:
     "Foto daun tanaman, lihat kemungkinan penyakitnya dan cara menanganinya.",
+  appleWebApp: { capable: true, title: "DaunSehat", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#f3eedd" };
@@ -44,13 +47,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Link>
           <nav aria-label="Utama" className="flex gap-5 text-sm">
             <Link href="/scan">Scan</Link>
+            <Link href="/peta">Peta</Link>
             <Link href="/tentang-model">Tentang model</Link>
             <Suspense fallback={null}>
               <AuthNav />
             </Suspense>
           </nav>
         </header>
+        <OfflineSync />
         {children}
+        {/* Ringkas: peringatan "bukan diagnosis" sudah ada di landing dan di hasil scan. */}
+        <footer className="mx-auto w-full max-w-5xl px-4 py-6 text-sm md:px-8">
+          <Link href="/privasi">Privasi</Link>
+        </footer>
       </body>
     </html>
   );

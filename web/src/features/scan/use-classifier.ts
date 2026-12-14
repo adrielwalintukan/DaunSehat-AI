@@ -22,7 +22,17 @@ export function useClassifier() {
       waiting.delete(data.id);
     };
     worker.current = w;
+    // Unduh model saat browser senggang, supaya scan berikutnya (juga offline, US-5) tidak menunggu.
+    // Dilewati bila pengguna memilih hemat data.
+    const conn = (navigator as { connection?: { saveData?: boolean } })
+      .connection;
+    const idle = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 1500));
+    const handle = idle(() => {
+      if (navigator.onLine && !conn?.saveData)
+        w.postMessage({ id: -1, warm: true } satisfies WorkerRequest);
+    });
     return () => {
+      (window.cancelIdleCallback ?? clearTimeout)(handle);
       w.terminate();
       waiting.clear();
     };
