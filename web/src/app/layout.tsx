@@ -44,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Link>
           <nav aria-label="Utama" className="flex gap-5 text-sm">
             <Link href="/scan">Scan</Link>
+            <Link href="/peta">Peta</Link>
             <Link href="/tentang-model">Tentang model</Link>
             <Suspense fallback={null}>
               <AuthNav />

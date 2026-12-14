@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { Prediction } from "@/features/scan/use-classifier";
+import { isValidGrid, snapToGrid, type Grid } from "@/lib/grid";
 
 import { CROP_NAME, type Crop } from "../scan/catalog";
 
@@ -24,6 +25,8 @@ export type SaveInput = {
   photo: Blob;
   fieldId: string | null;
   capturedAt: string;
+  /** Sudah dibulatkan di browser; koordinat asli tidak pernah ikut. */
+  grid: Grid | null;
 };
 
 /** Kirim satu scan ke /api/scans. Dipakai panel ini dan (nanti) antrean offline. */
@@ -41,7 +44,8 @@ export async function postScan(input: SaveInput): Promise<Response> {
   );
   form.set("fieldId", input.fieldId ?? "");
   form.set("capturedAt", input.capturedAt);
-  form.set("shareToMap", "false");
+  form.set("shareToMap", input.grid ? "true" : "false");
+  if (input.grid) form.set("grid", JSON.stringify(input.grid));
   return fetch("/api/scans", { method: "POST", body: form });
 }
 
@@ -59,6 +63,33 @@ export function SavePanel({
   // id dan waktu dibuat sekali per hasil, supaya tombol yang ditekan dua kali tidak membuat dua scan.
   const [id] = useState(() => crypto.randomUUID());
   const [capturedAt] = useState(() => new Date().toISOString());
+  const [grid, setGrid] = useState<Grid | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string>();
+
+  /** Lokasi diminta hanya saat pengguna mencentang, lalu langsung dibulatkan; hanya grid yang disimpan di state. */
+  function toggleShare(checked: boolean) {
+    setLocError(undefined);
+    if (!checked) return setGrid(null);
+    if (!("geolocation" in navigator))
+      return setLocError("Browser ini tidak bisa membaca lokasi.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        const g = snapToGrid(coords.latitude, coords.longitude);
+        if (isValidGrid(g)) setGrid(g);
+        else setLocError("Peta hanya mencakup wilayah Indonesia.");
+      },
+      () => {
+        setLocating(false);
+        setLocError(
+          "Lokasi tidak didapat. Izinkan akses lokasi lalu coba lagi.",
+        );
+      },
+      { enableHighAccuracy: false, maximumAge: 10 * 60_000, timeout: 15_000 },
+    );
+  }
 
   useEffect(() => {
     let alive = true;
@@ -89,6 +120,7 @@ export function SavePanel({
         photo,
         fieldId: fieldId || null,
         capturedAt,
+        grid,
       });
       if (res.ok) return setStatus({ kind: "saved", id });
       const body = (await res.json().catch(() => ({}))) as {
@@ -153,11 +185,35 @@ export function SavePanel({
               </option>
             ))}
           </select>
+          <div className="space-y-1">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={grid !== null}
+                onChange={(e) => toggleShare(e.target.checked)}
+                disabled={locating}
+                className="size-5 accent-accent"
+              />
+              <span>Bagikan ke peta sebaran</span>
+            </label>
+            <p className="text-sm text-muted" aria-live="polite">
+              {locating
+                ? "Membaca lokasi…"
+                : grid
+                  ? `Lokasi dibulatkan ke kotak sekitar 5 km (${grid.lat.toLocaleString("id-ID")}; ${grid.lng.toLocaleString("id-ID")}). Koordinat asli tidak dikirim.`
+                  : "Opsional. Lokasi dibulatkan ke sekitar 5 km di HP Anda sebelum dikirim, dan hanya tampil di peta sebagai jumlah gabungan."}
+            </p>
+            {locError && (
+              <p role="alert" className="text-sm">
+                {locError}
+              </p>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               className="btn"
-              disabled={status.kind === "saving"}
+              disabled={status.kind === "saving" || locating}
             >
               {status.kind === "saving" ? "Menyimpan…" : "Simpan scan"}
             </button>
