@@ -15,7 +15,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | M4 Akun & riwayat lahan | Berjalan: tabel `fields`/`scans`/`chat_messages` + Storage privat (RLS + pgTAP), simpan scan dengan validasi daun Gemini, halaman Lahan, Riwayat, detail scan dengan chat tersimpan, hapus akun |
 | M5 Peta sebaran penyakit | Berjalan: opt-in "Bagikan ke peta" dengan grid 0,05° dibulatkan di browser, `disease_map()` (≥ 3 pengguna per sel dan penyakit, 90 hari, pgTAP), halaman `/peta` MapLibre + daftar teks. Tile OpenFreeMap belum dicek di browser sungguhan |
 | M6 PWA & offline | Berjalan: manifest + ikon, `public/sw.js` (halaman scan, aset, dan model di-cache), model dihangatkan saat `/scan` dibuka, antrean IndexedDB + sinkron otomatis tanpa duplikat. Diuji di Chromium dengan mode offline, belum di HP sungguhan |
-| M7 Polish & deploy (opsional) | Belum mulai |
+| M7 Polish & deploy (opsional) | Berjalan: halaman `/privasi` (ringkasan Docs/security-privacy.md). Belum: i18n ID/EN, tema gelap, audit Lighthouse/a11y. Deploy menunggu keputusan pemilik |
 
 Detail per milestone: [Docs/roadmap.md](Docs/roadmap.md).
 

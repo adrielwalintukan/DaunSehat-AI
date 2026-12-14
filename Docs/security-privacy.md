@@ -22,7 +22,7 @@
 | Hugging Face Hub | Hanya permintaan unduh model (alamat IP, seperti unduhan file biasa) |
 | OpenFreeMap | Permintaan tile peta (alamat IP, area yang dilihat) |
 
-Hal ini dijelaskan di halaman Privasi dalam bahasa sehari-hari.
+Hal ini dijelaskan di halaman Privasi (`/privasi`, tautan di footer setiap halaman) dalam bahasa sehari-hari. Bila tabel di dokumen ini berubah, ubah juga `web/src/app/privasi/page.tsx`.
 
 ## 3. Ancaman & mitigasi
 

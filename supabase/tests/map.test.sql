@@ -2,6 +2,9 @@
 begin;
 select plan(8);
 
+-- Mulai dari tabel kosong supaya hasil tidak bergantung pada data lain di database (di-rollback di akhir).
+delete from public.scans;
+
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-00000000000' || i)::uuid, 'u' || i || '@test.local'
 from generate_series(1, 5) i;
