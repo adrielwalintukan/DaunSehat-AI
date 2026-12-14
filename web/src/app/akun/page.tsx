@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { signOut } from "@/features/auth/actions";
+import { SignOutButton } from "@/features/auth/sign-out-button";
 import { currentUser } from "@/features/auth/supabase-server";
 import { DeleteAccount } from "@/features/fields/delete-account";
 
@@ -33,11 +33,7 @@ async function AccountBody() {
           <Link href="/riwayat">Riwayat scan</Link>
           <Link href="/lahan">Lahan</Link>
         </p>
-        <form action={signOut}>
-          <button type="submit" className="btn">
-            Keluar
-          </button>
-        </form>
+        <SignOutButton />
       </section>
       <section
         aria-labelledby="delete-title"

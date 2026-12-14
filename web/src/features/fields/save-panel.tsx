@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import type { Prediction } from "@/features/scan/use-classifier";
 import { isValidGrid, snapToGrid, type Grid } from "@/lib/grid";
 
+import type { QueuedScan } from "../offline/queue";
+import { postScan } from "../offline/send";
+import { cacheFields, cachedFields, queueStore } from "../offline/store";
 import { CROP_NAME, type Crop } from "../scan/catalog";
 
 type Field = { id: string; name: string; crop: Crop };
@@ -17,37 +20,8 @@ type Status =
   | { kind: "ready" }
   | { kind: "saving" }
   | { kind: "saved"; id: string }
+  | { kind: "queued" }
   | { kind: "error"; message: string };
-
-export type SaveInput = {
-  id: string;
-  prediction: Pick<Prediction, "top3" | "unsure" | "modelVersion">;
-  photo: Blob;
-  fieldId: string | null;
-  capturedAt: string;
-  /** Sudah dibulatkan di browser; koordinat asli tidak pernah ikut. */
-  grid: Grid | null;
-};
-
-/** Kirim satu scan ke /api/scans. Dipakai panel ini dan (nanti) antrean offline. */
-export async function postScan(input: SaveInput): Promise<Response> {
-  const form = new FormData();
-  form.set("id", input.id);
-  form.set("photo", input.photo, `${input.id}.jpg`);
-  form.set(
-    "result",
-    JSON.stringify({
-      top3: input.prediction.top3,
-      unsure: input.prediction.unsure,
-      modelVersion: input.prediction.modelVersion,
-    }),
-  );
-  form.set("fieldId", input.fieldId ?? "");
-  form.set("capturedAt", input.capturedAt);
-  form.set("shareToMap", input.grid ? "true" : "false");
-  if (input.grid) form.set("grid", JSON.stringify(input.grid));
-  return fetch("/api/scans", { method: "POST", body: form });
-}
 
 /** "Simpan ke riwayat" di bawah hasil scan (F9). Tamu diarahkan ke Masuk; scan tetap bisa dipakai tanpa akun. */
 export function SavePanel({
@@ -102,8 +76,16 @@ export function SavePanel({
         if (!alive) return;
         setFields(body.fields);
         setStatus({ kind: "ready" });
+        cacheFields(body.fields).catch(() => {});
       })
-      .catch(() => alive && setStatus({ kind: "unavailable" }));
+      .catch(async () => {
+        // Offline: pakai daftar lahan terakhir. Ada cache = pernah login di HP ini, jadi scan boleh diantrekan.
+        const cached = await cachedFields().catch(() => null);
+        if (!alive) return;
+        if (!cached) return setStatus({ kind: "unavailable" });
+        setFields(cached as Field[]);
+        setStatus({ kind: "ready" });
+      });
     return () => {
       alive = false;
     };
@@ -112,16 +94,27 @@ export function SavePanel({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setStatus({ kind: "saving" });
+    const photo = await (await fetch(photoUrl)).blob();
+    const item: QueuedScan = {
+      id,
+      prediction: {
+        top3: prediction.top3,
+        unsure: prediction.unsure,
+        modelVersion: prediction.modelVersion,
+      },
+      photo,
+      fieldId: fieldId || null,
+      capturedAt,
+      grid,
+    };
+    // Tanpa sinyal: simpan di antrean HP, dikirim otomatis saat online (US-5).
+    const queue = async () => {
+      await queueStore.set(item);
+      setStatus({ kind: "queued" });
+    };
+    if (!navigator.onLine) return queue();
     try {
-      const photo = await (await fetch(photoUrl)).blob();
-      const res = await postScan({
-        id,
-        prediction,
-        photo,
-        fieldId: fieldId || null,
-        capturedAt,
-        grid,
-      });
+      const res = await postScan(item);
       if (res.ok) return setStatus({ kind: "saved", id });
       const body = (await res.json().catch(() => ({}))) as {
         message?: string;
@@ -131,12 +124,8 @@ export function SavePanel({
         message: body.message ?? "Scan gagal disimpan. Coba lagi.",
       });
     } catch {
-      setStatus({
-        kind: "error",
-        message: navigator.onLine
-          ? "Scan gagal disimpan. Coba lagi."
-          : "Menyimpan butuh koneksi internet.",
-      });
+      // Jaringan putus di tengah jalan: id sama, jadi aman dikirim ulang dari antrean.
+      await queue();
     }
   }
 
@@ -154,6 +143,11 @@ export function SavePanel({
         <p className="text-sm">
           <Link href="/masuk">Masuk</Link> untuk mencatat scan per lahan dan
           memantau perkembangannya.
+        </p>
+      )}
+      {status.kind === "queued" && (
+        <p role="status" className="rounded-card bg-paper-2 p-4 text-sm">
+          Disimpan di HP ini. Scan akan dikirim otomatis saat ada internet.
         </p>
       )}
       {status.kind === "saved" && (

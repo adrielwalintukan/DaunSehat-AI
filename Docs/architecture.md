@@ -165,10 +165,19 @@ scan_rate    (user_id uuid, hour timestamptz, count int, primary key (user_id, h
 
 ## 7. Offline (M6)
 
-- Service worker: app shell dan halaman scan `stale-while-revalidate`; model dan `class-catalog.json` `cache-first` dengan kunci versi; Route Handler `network-only`.
-- Scan offline yang ingin disimpan masuk IndexedDB (`idb-keyval`): `{ id, imageBlob, result, fieldId, shareToMap, grid, capturedAt }`.
-- Saat `online` dan sesi ada, antrean dikirim satu per satu ke `/api/scans`. `id` sama → server mengabaikan duplikat, sehingga sinkron aman diulang. Item yang ditolak validasi daun dihapus dari antrean dengan pemberitahuan.
-- Insight dan chat tidak tersedia offline; tombolnya nonaktif dengan keterangan.
+- **Service worker** (`web/public/sw.js`, ditulis tangan, didaftarkan `OfflineSync` hanya di build production):
+  - Saat install: menyimpan halaman `/`, `/scan`, `/tentang-model` dan semua `/_next/static/*` yang dirujuk HTML-nya.
+  - Halaman publik tersebut: `stale-while-revalidate`. Halaman lain: jaringan dulu, bila gagal tampil halaman "Tidak ada internet" dengan tautan ke Scan. Halaman pribadi (`/riwayat`, `/lahan`, `/akun`) tidak pernah disimpan di cache.
+  - `/_next/static`, `/ort`, `/samples`, `/icons`: `cache-first` (nama berkas sudah memuat hash).
+  - Model (`model.onnx`, `classifier.json`, `model_card.json` dari `huggingface.co` atau `/model`): `cache-first` di cache `model`. URL memuat hash commit; saat berkas dengan nama sama dari commit lain disimpan, versi lama dihapus.
+  - `/api/*`: tidak disentuh (network-only).
+  - `/sw.js` dikirim dengan `Cache-Control: no-cache` (`next.config.ts`).
+- **Model dihangatkan:** `useClassifier` meminta worker memuat model saat browser senggang (`requestIdleCallback`) setelah `/scan` dibuka, kecuali `navigator.connection.saveData`. Jadi "kunjungan pertama online" ke halaman scan sudah cukup untuk scan offline, walau belum memotret apa pun. Biayanya: model sekitar 16 MB terunduh walau pengguna tidak jadi memotret.
+- **Antrean** (`src/features/offline/`, `idb-keyval`): `{ id, photo (Blob), prediction, fieldId, grid, capturedAt }`. Panel Simpan memasukkan scan ke antrean bila `navigator.onLine` false atau kiriman gagal karena jaringan. Daftar lahan terakhir disimpan di IndexedDB supaya lahan tetap bisa dipilih saat offline; panel Simpan hanya tampil offline bila cache itu ada (artinya pernah login di HP ini).
+- **Sinkron** (`syncQueue`, diuji Vitest): dipicu saat halaman dibuka, event `online`, tab kembali terlihat, dan antrean berubah. Item dikirim satu per satu dari foto terlama. 2xx (termasuk 200 duplikat) → dibuang; 400/422 → dibuang dengan pemberitahuan (mis. bukan daun); 401 → berhenti sampai pengguna masuk; 429, 5xx, atau jaringan putus → berhenti dan dicoba lagi nanti. `id` sama → server mengabaikan duplikat, sehingga sinkron aman diulang.
+- **Keluar dan hapus akun** membersihkan kedua database IndexedDB (`daunsehat-queue`, `daunsehat-meta`).
+- Insight dan chat tidak tersedia offline; tombolnya nonaktif dengan keterangan (`useOnline`).
+- **Manifest:** `src/app/manifest.ts` (`start_url: /scan`, `display: standalone`), ikon di `public/icons/`.
 
 ## 8. Pengujian
 

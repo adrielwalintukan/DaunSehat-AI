@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuthNav } from "@/features/auth/auth-nav";
+import { OfflineSync } from "@/features/offline/offline-sync";
 
 import "./globals.css";
 
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
   title: "DaunSehat AI",
   description:
     "Foto daun tanaman, lihat kemungkinan penyakitnya dan cara menanganinya.",
+  appleWebApp: { capable: true, title: "DaunSehat", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#f3eedd" };
@@ -51,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </nav>
         </header>
+        <OfflineSync />
         {children}
       </body>
     </html>

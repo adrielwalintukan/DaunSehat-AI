@@ -3,12 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { clearLocalData } from "../offline/store";
+
 /** Hapus akun permanen (US-3). Pengguna harus mengetik HAPUS supaya tidak terhapus karena salah tekan. */
-export function DeleteAccount({
-  onDeleted,
-}: {
-  onDeleted?: () => Promise<void>;
-}) {
+export function DeleteAccount() {
   const [confirm, setConfirm] = useState("");
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "busy" | "error">("idle");
@@ -21,7 +19,7 @@ export function DeleteAccount({
       () => null,
     );
     if (!res || !res.ok) return setStatus("error");
-    await onDeleted?.();
+    await clearLocalData().catch(() => {});
     router.replace("/");
     router.refresh();
   }

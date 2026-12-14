@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useOnline } from "@/features/offline/use-online";
 import type { Prediction } from "@/features/scan/use-classifier";
 
 import type { ChatMessage } from "./request";
@@ -132,6 +133,7 @@ export function AiPanel({ source }: { source: AiSource }) {
     );
   }
 
+  const online = useOnline();
   const busy = status.kind === "busy";
   return (
     <section
@@ -154,7 +156,7 @@ export function AiPanel({ source }: { source: AiSource }) {
             type="button"
             className="btn btn-primary"
             onClick={explain}
-            disabled={busy}
+            disabled={busy || !online}
           >
             {busy ? "Menyusun penjelasan…" : "Minta penjelasan AI"}
           </button>
@@ -206,7 +208,7 @@ export function AiPanel({ source }: { source: AiSource }) {
             <button
               type="submit"
               className="btn"
-              disabled={busy || !draft.trim()}
+              disabled={busy || !draft.trim() || !online}
             >
               {busy ? "Menunggu jawaban…" : "Kirim"}
             </button>
@@ -217,6 +219,13 @@ export function AiPanel({ source }: { source: AiSource }) {
             )}
           </div>
         </form>
+      )}
+
+      {!online && (
+        <p className="text-sm">
+          Penjelasan dan chat AI butuh internet. Hasil scan dan kartu penyakit
+          di atas tetap bisa dibaca.
+        </p>
       )}
 
       <p className="font-caption text-sm text-muted">
