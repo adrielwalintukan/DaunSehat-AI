@@ -3,6 +3,7 @@
 import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
 
+import { SavePanel } from "@/features/fields/save-panel";
 import { AiPanel } from "@/features/insight/ai-panel";
 import { SAMPLES, type Sample } from "@/features/samples/samples";
 
@@ -217,11 +218,17 @@ export function ScanScreen() {
                 Dianalisis di perangkat ini dalam {prediction.ms} ms.
               </p>
               {photoUrl && !prediction.placeholder && (
-                <AiPanel
-                  key={photoUrl}
-                  prediction={prediction}
-                  photoUrl={photoUrl}
-                />
+                <>
+                  <SavePanel
+                    key={`save-${photoUrl}`}
+                    prediction={prediction}
+                    photoUrl={photoUrl}
+                  />
+                  <AiPanel
+                    key={photoUrl}
+                    source={{ kind: "live", prediction, photoUrl }}
+                  />
+                </>
               )}
             </>
           )}

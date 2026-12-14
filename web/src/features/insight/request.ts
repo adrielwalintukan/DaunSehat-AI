@@ -87,7 +87,11 @@ export function describeScan(ctx: ScanContext): string {
   return `Hasil AI di HP untuk foto daun ini (3 kandidat teratas):\n${lines.join("\n")}\n${status}`;
 }
 
-export function insightPrompt(ctx: ScanContext): string {
+/** Catatan tambahan bila validasi daun menebak tanaman lain (scan tersimpan, M4). */
+export const CROP_MISMATCH_NOTE =
+  "Catatan: pemeriksaan foto sebelumnya menduga tanaman di foto bukan tanaman hasil AI. Sebutkan kemungkinan ini di kalimat pertama.";
+
+export function insightPrompt(ctx: ScanContext, note?: string): string {
   const crop = CROP_NAME[CATALOG[ctx.top3[0].classId].crop];
   const task = ctx.unsure
     ? `Tugas: jelaskan cara memotret ulang agar AI lebih yakin, lalu gejala pembeda antar kandidat di atas yang bisa dicek petani di lahan. Jangan menebak penyakitnya.`
@@ -103,7 +107,7 @@ export function insightPrompt(ctx: ScanContext): string {
 
 Langkah 2, bila foto memang daun: bila tanamannya jelas bukan ${crop}, katakan di kalimat pertama bahwa tanamannya mungkin tidak cocok dengan hasil AI, lalu lanjutkan dengan hati-hati.
 
-${describeScan(ctx)}
+${describeScan(ctx)}${note ? `\n${note}` : ""}
 
 ${task}
 
@@ -126,4 +130,47 @@ Jawab pertanyaan petani tentang hasil ini.`,
     { role: "model", parts: [{ text: "Baik, silakan bertanya." }] },
     ...messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
   ];
+}
+
+export type LeafCheck = {
+  is_plant_leaf: boolean;
+  crop_guess: string;
+  quality: "ok" | "blurry" | "too_dark" | "multiple_leaves";
+  reason: string;
+};
+
+/** Versi prompt validasi daun; disimpan terpisah dari PROMPT_VERSION insight. */
+export const LEAF_PROMPT_VERSION = "leaf-v1";
+
+export const LEAF_PROMPT = `Periksa foto ini untuk aplikasi diagnosis penyakit daun. Jawab JSON sesuai skema.
+- is_plant_leaf: true hanya bila foto menampilkan daun tanaman sungguhan (boleh sakit, boleh beberapa daun). false untuk dokumen, layar, gambar kartun, benda, orang, hewan, atau pemandangan tanpa daun yang jelas.
+- crop_guess: tanaman yang paling mungkin: rice (padi), corn (jagung), tomato (tomat), potato (kentang), pepper (cabai/paprika), other (tanaman lain), unknown (tidak bisa ditentukan).
+- quality: ok, blurry (buram), too_dark (terlalu gelap), atau multiple_leaves (banyak daun sehingga sulit dinilai).
+- reason: satu kalimat pendek Bahasa Indonesia untuk pengguna.`;
+
+const QUALITY = new Set(["ok", "blurry", "too_dark", "multiple_leaves"]);
+
+/** Jawaban JSON Gemini tetap diperiksa, karena skema respons bukan jaminan. */
+export function parseLeafCheck(text: string | undefined): LeafCheck | null {
+  if (!text) return null;
+  let v: Record<string, unknown>;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (
+    !v ||
+    typeof v.is_plant_leaf !== "boolean" ||
+    typeof v.crop_guess !== "string" ||
+    typeof v.quality !== "string" ||
+    !QUALITY.has(v.quality)
+  )
+    return null;
+  return {
+    is_plant_leaf: v.is_plant_leaf,
+    crop_guess: v.crop_guess.slice(0, 40),
+    quality: v.quality as LeafCheck["quality"],
+    reason: typeof v.reason === "string" ? v.reason.slice(0, 300) : "",
+  };
 }

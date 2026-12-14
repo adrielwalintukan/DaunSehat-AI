@@ -15,8 +15,14 @@ type Status =
 const ERRORS: Record<number, string> = {
   401: "Masuk dulu untuk memakai penjelasan dan chat AI.",
   429: "Kuota AI hari ini sudah habis (20 permintaan). Kuota kembali pukul 00.00 WITA.",
+  404: "Scan ini tidak ditemukan. Mungkin sudah dihapus.",
   503: "Fitur AI belum disiapkan di server ini.",
 };
+
+/** Scan yang sedang tampil (belum disimpan) atau scan tersimpan di riwayat (M4). */
+export type AiSource =
+  | { kind: "live"; prediction: Prediction; photoUrl: string }
+  | { kind: "saved"; scanId: string; messages: ChatMessage[] };
 
 /** POST lalu baca teks streaming sedikit demi sedikit ke onText. */
 async function stream(
@@ -60,22 +66,22 @@ class AiError extends Error {
   }
 }
 
-/** Penjelasan Gemini untuk hasil scan saat ini, lalu chat lanjutan. Riwayat hanya di browser (belum disimpan). */
-export function AiPanel({
-  prediction,
-  photoUrl,
-}: {
-  prediction: Prediction;
-  photoUrl: string;
-}) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+/**
+ * Penjelasan Gemini lalu chat lanjutan. Untuk scan yang belum disimpan, riwayat hanya ada di browser;
+ * untuk scan tersimpan, server membaca dan menyimpan riwayat di chat_messages.
+ */
+export function AiPanel({ source }: { source: AiSource }) {
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    source.kind === "saved" ? source.messages : [],
+  );
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [left, setLeft] = useState<string>();
   const [draft, setDraft] = useState("");
-  const scan = {
-    top3: prediction.top3,
-    unsure: prediction.unsure,
-  };
+  const scan =
+    source.kind === "live"
+      ? { top3: source.prediction.top3, unsure: source.prediction.unsure }
+      : undefined;
+  const base = source.kind === "saved" ? `/api/scans/${source.scanId}` : "/api";
 
   async function run(url: string, body: object, history: ChatMessage[]) {
     setStatus({ kind: "busy" });
@@ -99,7 +105,12 @@ export function AiPanel({
     }
   }
 
-  const explain = () => run("/api/insight", { ...scan, photo: photoUrl }, []);
+  const explain = () =>
+    run(
+      `${base}/insight`,
+      source.kind === "live" ? { ...scan, photo: source.photoUrl } : {},
+      [],
+    );
 
   function send(e: React.FormEvent) {
     e.preventDefault();
@@ -112,7 +123,13 @@ export function AiPanel({
     ];
     setDraft("");
     setMessages(history);
-    run("/api/chat", { ...scan, messages: history.slice(-20) }, history);
+    run(
+      `${base}/chat`,
+      source.kind === "live"
+        ? { ...scan, messages: history.slice(-20) }
+        : { text },
+      history,
+    );
   }
 
   const busy = status.kind === "busy";
@@ -130,6 +147,8 @@ export function AiPanel({
           <p className="text-sm text-muted">
             Foto dan hasil di atas dikirim ke Gemini untuk dijelaskan dalam
             bahasa sehari-hari. Lokasi Anda tidak ikut dikirim.
+            {source.kind === "saved" &&
+              " Penjelasan dan chat tersimpan di riwayat scan ini."}
           </p>
           <button
             type="button"

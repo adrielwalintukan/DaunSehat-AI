@@ -29,7 +29,7 @@ Hal ini dijelaskan di halaman Privasi dalam bahasa sehari-hari.
 | Ancaman | Mitigasi |
 |---|---|
 | Secret bocor ke browser | Gemini key dan service role Supabase hanya di server; env divalidasi Zod dengan pemisahan `server`/`client`; `.env*` di `.gitignore` |
-| Akses data pengguna lain | RLS di setiap tabel + pgTAP; Storage policy per `user_id`; Route Handler memakai klien Supabase dengan sesi pengguna, bukan service role, kecuali hapus akun |
+| Akses data pengguna lain | RLS di setiap tabel + pgTAP; Storage policy per `user_id`; Route Handler memakai klien Supabase dengan sesi pengguna, bukan service role, termasuk hapus akun (`delete_my_account()`, security definer, hanya untuk `auth.uid()`) |
 | Hasil prediksi palsu dikirim langsung ke API | Hanya memengaruhi data pemilik sendiri; untuk peta: login wajib, validasi daun Gemini, rate limit, ambang ≥ 3 pengguna berbeda per sel |
 | Re-identifikasi lokasi dari peta | Grid kasar, agregat tanpa `user_id`/waktu persis, ambang k-anonimitas ≥ 3, rentang 90 hari |
 | Penyalahgunaan kuota Gemini | Kuota atomik per akun per hari, rate limit `/api/scans`, tamu tidak bisa memanggil Gemini |
@@ -41,4 +41,4 @@ Hal ini dijelaskan di halaman Privasi dalam bahasa sehari-hari.
 
 - Hapus satu scan: baris + file Storage + chat-nya.
 - Hapus lahan: scan tetap ada, `field_id` jadi null.
-- Hapus akun: semua file Storage pengguna dihapus dulu, lalu `auth.users` (cascade ke semua tabel). IndexedDB lokal dibersihkan saat logout.
+- Hapus akun (`/akun`, ketik HAPUS): semua file Storage pengguna dihapus dulu lewat Storage API dengan sesi pengguna, lalu `delete_my_account()` menghapus `auth.users` (cascade ke semua tabel). Service role tidak dipakai. IndexedDB lokal dibersihkan saat logout.

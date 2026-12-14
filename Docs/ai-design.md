@@ -13,6 +13,8 @@ Input: foto 512 px. Output JSON terstruktur (response schema):
 - `is_plant_leaf = false` → scan ditolak dan tidak disimpan.
 - `crop_guess` berbeda dari tanaman hasil model → scan tetap disimpan, tetapi insight diberi catatan bahwa tanamannya mungkin tidak cocok.
 
+Implementasi M4: `checkLeaf()` di `src/features/insight/gemini.ts`, prompt `LEAF_PROMPT` versi `leaf-v1` di `request.ts`, `temperature` 0, `responseJsonSchema` dengan `crop_guess` berupa enum (`rice`, `corn`, `tomato`, `potato`, `pepper`, `other`, `unknown`). Jawaban tetap diperiksa `parseLeafCheck()` karena skema respons bukan jaminan; jawaban rusak atau Gemini gagal → 502 dan scan tidak disimpan (antrean offline akan mencoba lagi). `crop_guess` disimpan di `scans`, dan insight scan tersimpan menambahkan `CROP_MISMATCH_NOTE` bila tebakan Gemini bukan `unknown` dan berbeda dari tanaman model. `quality` belum dipakai untuk menolak scan. Prompt `leaf-v1` dan catatan tanaman tidak cocok **belum dievaluasi** dengan kunci Gemini sungguhan (kasus "bukan daun" dan "tanaman tidak cocok" di §5).
+
 ## 2. Insight dan chat
 
 Konteks yang dikirim ke Gemini: tanaman, 3 kelas teratas + keyakinan, teks katalog (`symptoms`, `action`), nama lahan (bila ada), dan untuk chat, riwayat pesan scan itu. Foto ikut dikirim pada insight supaya Gemini bisa menyebut gejala yang terlihat.

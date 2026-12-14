@@ -12,7 +12,7 @@ Foto daun tanaman, lalu lihat apa yang dikenali AI: nama penyakit, tingkat keyak
 | M1 Training model di Colab | Selesai (#4): model v1 dipakai web, top-1 uji lab 99,5%, PlantDoc 65,2% ([metrik](Docs/model-training.md#6-hasil-training-pertama)). Model v2 untuk foto lapangan dicoba dan ditolak ([§7](Docs/model-training.md#7-model-v2-untuk-foto-lapangan)) |
 | M2 Web scan & hasil (inferensi di browser) | Berjalan (#8): halaman `/scan` dengan inferensi di Web Worker, top-3, "Tidak yakin", heatmap CAM + penggeser, kartu penyakit, landing dengan demo scan, "Coba contoh", halaman Tentang model. Memakai model asli dari HF Hub. Belum diuji di HP sungguhan |
 | M3 Insight & chat penyuluh AI (Gemini) | Berjalan: login email (kode / tautan) dan Google + kuota Gemini per akun (RLS + pgTAP), penjelasan AI dan chat di hasil scan (prompt v2, eval 15/15) |
-| M4 Akun & riwayat lahan | Belum mulai |
+| M4 Akun & riwayat lahan | Berjalan: tabel `fields`/`scans`/`chat_messages` + Storage privat (RLS + pgTAP), simpan scan dengan validasi daun Gemini, halaman Lahan, Riwayat, detail scan dengan chat tersimpan, hapus akun |
 | M5 Peta sebaran penyakit | Belum mulai |
 | M6 PWA & offline | Belum mulai |
 | M7 Polish & deploy (opsional) | Belum mulai |

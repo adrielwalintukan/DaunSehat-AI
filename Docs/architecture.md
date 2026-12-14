@@ -87,15 +87,22 @@ Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat ha
 
 | Method | Path | Auth | Fungsi |
 |---|---|---|---|
-| `POST` | `/api/scans` | Wajib | Multipart: foto 512 px + hasil prediksi + `field_id?` + `share_to_map` + `grid?`. Validasi daun dengan Gemini → simpan Storage + baris `scans`. Idempoten berdasarkan `id` (UUID dari klien) |
-| `POST` | `/api/insight` | Wajib | JSON: `top3`, `unsure`, `photo` (data URL JPEG ≤ 300 KB, magic bytes dicek). Insight Gemini streaming (teks biasa), memakai kuota |
-| `POST` | `/api/chat` | Wajib | JSON: `top3`, `unsure`, `messages` (≤ 20, pesan pengguna ≤ 1000 karakter, diakhiri pesan pengguna). Satu jawaban chat streaming, memakai kuota |
+| `POST` | `/api/scans` | Wajib | Multipart: `id` (UUID dari klien), `photo` (JPEG ≤ 300 KB, magic bytes dicek), `result` (`top3`, `unsure`, `modelVersion`), `fieldId?`, `capturedAt`, `shareToMap`, `grid?`. Rate limit 30/jam (`consume_scan_rate`) → validasi daun Gemini → unggah Storage → baris `scans`. Idempoten: `id` yang sudah ada dibalas 200 tanpa memanggil Gemini lagi |
+| `GET` | `/api/fields` | Wajib | Daftar lahan untuk pilihan "Simpan ke lahan" di halaman scan |
+| `POST` | `/api/insight` | Wajib | JSON: `top3`, `unsure`, `photo` (data URL JPEG ≤ 300 KB, magic bytes dicek). Insight Gemini streaming (teks biasa) untuk scan yang **belum** disimpan, memakai kuota |
+| `POST` | `/api/chat` | Wajib | JSON: `top3`, `unsure`, `messages` (≤ 20, pesan pengguna ≤ 1000 karakter, diakhiri pesan pengguna). Chat untuk scan yang belum disimpan, memakai kuota |
+| `POST` | `/api/scans/:id/insight` | Wajib | Insight untuk scan tersimpan. Konteks dari baris `scans`, foto dari Storage, hasil disimpan di `chat_messages` (`kind = 'insight'`). Bila sudah ada, dikembalikan tanpa memakai kuota |
+| `POST` | `/api/scans/:id/chat` | Wajib | JSON: `text`. Riwayat dibaca dari `chat_messages`, bukan dari klien; pertanyaan dan jawaban disimpan setelah jawaban lengkap |
 | `GET` | `/api/map` | Publik | Agregat peta dari fungsi `disease_map()`, di-cache 10 menit |
-| `DELETE` | `/api/account` | Wajib | Hapus file Storage lalu akun (cascade) |
+| `DELETE` | `/api/account` | Wajib | Hapus semua file Storage pengguna (Storage API, sesi pengguna) lalu `delete_my_account()` (cascade). Tanpa service role |
 
-Insight dan chat di M3 bekerja langsung dari hasil scan yang sedang tampil, tanpa scan tersimpan, jadi path-nya `/api/insight` dan `/api/chat` (bukan `/api/scans/:id/...`). Riwayat chat hanya ada di browser sampai M4 menambah tabel `chat_messages`. Validasi input M3 memakai fungsi biasa di `src/features/insight/request.ts` (dengan test), belum Zod. Header respons `X-Quota-Used`, `X-Quota-Limit`, `X-Quota-Reset`, `X-Prompt-Version` dipakai UI untuk sisa kuota.
+Insight dan chat di M3 bekerja langsung dari hasil scan yang sedang tampil, tanpa scan tersimpan, jadi path-nya `/api/insight` dan `/api/chat`; riwayatnya hanya ada di browser. Sejak M4, scan yang disimpan memakai `/api/scans/:id/insight` dan `/api/scans/:id/chat`, yang membaca konteks dari DB dan menyimpan riwayat di `chat_messages`. Komponen `AiPanel` dipakai untuk keduanya.
 
-Semua input divalidasi Zod. Error memakai bentuk `{ "code": "...", "message": "..." }` seperti DentaVision.
+Kelola lahan, pindah lahan, dan hapus satu scan memakai Server Action (`src/features/fields/actions.ts`) dengan sesi pengguna dan RLS, bukan Route Handler, karena hanya dipakai dari halaman `/lahan` dan `/riwayat/[id]`.
+
+Tanpa `GEMINI_API_KEY` (pengembangan lokal), `/api/scans` melewati validasi daun dan tetap menyimpan scan; di production kunci wajib diisi. Validasi input M3 memakai fungsi biasa di `src/features/insight/request.ts` (dengan test), belum Zod. Header respons `X-Quota-Used`, `X-Quota-Limit`, `X-Quota-Reset`, `X-Prompt-Version` dipakai UI untuk sisa kuota.
+
+Semua input divalidasi di server dengan fungsi parse biasa yang punya test (belum Zod, supaya tidak menambah dependensi). Error `/api/scans` dan `/api/account` memakai bentuk `{ "code": "...", "message": "..." }` seperti DentaVision; route M3 masih `{ "error": "..." }`.
 
 ### 5.1 Login (M3)
 
@@ -110,24 +117,26 @@ Tautan email dan callback Google menuju `/auth/confirm`, yang menukar `code` (PK
 
 ```sql
 fields (
-  id uuid pk, user_id uuid fk auth.users on delete cascade,
-  name text not null check (char_length(name) between 1 and 60),
-  crop text not null,                 -- key tanaman dari class catalog
+  id uuid pk default gen_random_uuid(), user_id uuid default auth.uid() fk auth.users on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  crop text not null check (crop in ('rice','corn','tomato','potato','pepper')),
   created_at timestamptz default now()
 )
 
 scans (
   id uuid pk,                         -- dibuat di klien, untuk idempotensi sinkron offline
-  user_id uuid fk auth.users on delete cascade,
-  field_id uuid null fk fields on delete set null,
-  image_path text not null,           -- scans/<user_id>/<id>.jpg
-  class_key text not null,
+  user_id uuid default auth.uid() fk auth.users on delete cascade,
+  field_id uuid null fk fields on delete set null,   -- trigger: lahan harus milik user yang sama
+  image_path text not null,           -- <user_id>/<id>.jpg (check constraint)
+  class_key text not null,            -- dihitung server dari top3, bukan dari klien
   confidence real not null check (confidence between 0 and 1),
-  top3 jsonb not null,
+  unsure boolean not null,            -- ditegakkan ulang server: < 0,50 selalu true
+  top3 jsonb not null,                -- 1 sampai 3 kandidat
   model_version text not null,
+  crop_guess text null,               -- tebakan tanaman dari validasi daun Gemini
   share_to_map boolean not null default false,
-  grid_lat numeric(5,2) null,         -- sudah dibulatkan ke grid 0,05°
-  grid_lng numeric(5,2) null,
+  grid_lat numeric(5,2) null,         -- kelipatan 0,05 dan -11..6 (check constraint)
+  grid_lng numeric(5,2) null,         -- kelipatan 0,05 dan 95..141 (check constraint)
   captured_at timestamptz not null,   -- waktu foto (bisa offline)
   created_at timestamptz default now(),
   check (share_to_map = (grid_lat is not null and grid_lng is not null))
@@ -135,17 +144,22 @@ scans (
 
 chat_messages (
   id bigint identity pk, scan_id uuid fk scans on delete cascade,
-  user_id uuid fk auth.users on delete cascade,
-  role text check (role in ('user','model')), content text, created_at timestamptz
+  user_id uuid default auth.uid() fk auth.users on delete cascade,
+  role text check (role in ('user','model')),
+  kind text check (kind in ('insight','chat')),
+  content text check (char_length(content) between 1 and 8000),
+  prompt_version text null, created_at timestamptz
 )
 
 gemini_usage (user_id uuid, day date, count int, primary key (user_id, day))
+scan_rate    (user_id uuid, hour timestamptz, count int, primary key (user_id, hour))
 ```
 
 - **RLS:** `fields`, `scans`, `chat_messages` hanya bisa dibaca/diubah pemiliknya. `gemini_usage` tidak bisa diakses klien; hanya fungsi `consume_quota(p_limit)` (security definer, atomik, memakai `auth.uid()`) yang menulisnya. Fungsi ini bisa dipanggil `authenticated` lewat RPC (advisor Supabase memberi WARN); itu disengaja karena pemanggil hanya bisa menghabiskan kuotanya sendiri. Migration: `supabase/migrations/20261118000000_gemini_quota.sql`, test: `supabase/tests/quota.test.sql`.
+- **M4** (migration `20261214000000_fields_scans.sql`, test `supabase/tests/scans.test.sql`): RLS per pemilik di `fields`, `scans`, `chat_messages`. Setelah tersimpan, kolom `scans` yang boleh diubah klien hanya `field_id` (grant kolom), dan `chat_messages` tidak bisa diubah. `scan_rate` tertutup untuk klien seperti `gemini_usage`; hanya `consume_scan_rate(p_limit)` yang menulisnya. `delete_my_account()` (security definer) menghapus `auth.users` milik `auth.uid()` sehingga hapus akun tidak butuh service role.
 - **Server memeriksa ulang** grid: `grid_lat`/`grid_lng` harus kelipatan 0,05 dan berada dalam batas Indonesia; selain itu ditolak.
 - **Peta:** fungsi `disease_map()` (security definer) mengembalikan `(grid_lat, grid_lng, class_key, reports)` hanya dari scan `share_to_map`, 90 hari terakhir, dan sel dengan ≥ 3 `user_id` berbeda. Tidak ada `user_id`, `scan_id`, atau waktu persis yang keluar.
-- **Storage:** bucket `scans` privat, path `<user_id>/<scan_id>.jpg`, policy hanya pemilik. Gambar ditampilkan lewat signed URL berumur pendek.
+- **Storage:** bucket `scans` privat (≤ 300 KB, hanya `image/jpeg`), path `<user_id>/<scan_id>.jpg`, policy baca/unggah/hapus hanya pemilik (folder pertama = `auth.uid()`). Gambar ditampilkan lewat signed URL 10 menit.
 
 ## 7. Offline (M6)
 
@@ -159,7 +173,7 @@ gemini_usage (user_id uuid, day date, count int, primary key (user_id, day))
 | Lapisan | Alat | Yang diuji |
 |---|---|---|
 | Model | Notebook (sel evaluasi) | Akurasi, confusion matrix, akurasi lapangan, selisih ONNX vs PyTorch (top-1 harus sama pada set uji) |
-| Web unit | Vitest | Softmax/top-3, CAM, pembulatan grid, antrean offline, skema Zod |
+| Web unit | Vitest | Softmax/top-3, CAM, pembulatan grid, antrean offline, validasi input (`request.ts`, `save-request.ts`) |
 | Route Handler | Vitest + mock Gemini/Supabase | Kuota, idempotensi `/api/scans`, penolakan grid tidak valid |
 | Database | pgTAP | RLS per tabel, `consume_quota` atomik, `disease_map` ambang ≥ 3 pengguna |
 | E2E | Playwright | Scan contoh → hasil + heatmap; mode offline (context offline) |
