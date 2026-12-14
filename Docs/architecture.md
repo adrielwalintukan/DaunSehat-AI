@@ -88,10 +88,12 @@ Model disimpan di model repo HF Hub publik dan diunduh dengan URL yang memuat ha
 | Method | Path | Auth | Fungsi |
 |---|---|---|---|
 | `POST` | `/api/scans` | Wajib | Multipart: foto 512 px + hasil prediksi + `field_id?` + `share_to_map` + `grid?`. Validasi daun dengan Gemini → simpan Storage + baris `scans`. Idempoten berdasarkan `id` (UUID dari klien) |
-| `POST` | `/api/scans/:id/insight` | Wajib | Insight Gemini streaming, memakai kuota |
-| `POST` | `/api/scans/:id/chat` | Wajib | Satu pesan chat streaming, memakai kuota |
+| `POST` | `/api/insight` | Wajib | JSON: `top3`, `unsure`, `photo` (data URL JPEG ≤ 300 KB, magic bytes dicek). Insight Gemini streaming (teks biasa), memakai kuota |
+| `POST` | `/api/chat` | Wajib | JSON: `top3`, `unsure`, `messages` (≤ 20, pesan pengguna ≤ 1000 karakter, diakhiri pesan pengguna). Satu jawaban chat streaming, memakai kuota |
 | `GET` | `/api/map` | Publik | Agregat peta dari fungsi `disease_map()`, di-cache 10 menit |
 | `DELETE` | `/api/account` | Wajib | Hapus file Storage lalu akun (cascade) |
+
+Insight dan chat di M3 bekerja langsung dari hasil scan yang sedang tampil, tanpa scan tersimpan, jadi path-nya `/api/insight` dan `/api/chat` (bukan `/api/scans/:id/...`). Riwayat chat hanya ada di browser sampai M4 menambah tabel `chat_messages`. Validasi input M3 memakai fungsi biasa di `src/features/insight/request.ts` (dengan test), belum Zod. Header respons `X-Quota-Used`, `X-Quota-Limit`, `X-Quota-Reset`, `X-Prompt-Version` dipakai UI untuk sisa kuota.
 
 Semua input divalidasi Zod. Error memakai bentuk `{ "code": "...", "message": "..." }` seperti DentaVision.
 

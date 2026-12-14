@@ -3,6 +3,7 @@
 import { MotionConfig } from "motion/react";
 import { useRef, useState } from "react";
 
+import { AiPanel } from "@/features/insight/ai-panel";
 import { SAMPLES, type Sample } from "@/features/samples/samples";
 
 import { CATALOG, CROP_NAME } from "./catalog";
@@ -215,6 +216,13 @@ export function ScanScreen() {
               <p className="num text-sm text-muted">
                 Dianalisis di perangkat ini dalam {prediction.ms} ms.
               </p>
+              {photoUrl && !prediction.placeholder && (
+                <AiPanel
+                  key={photoUrl}
+                  prediction={prediction}
+                  photoUrl={photoUrl}
+                />
+              )}
             </>
           )}
         </div>
