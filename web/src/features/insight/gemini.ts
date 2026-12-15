@@ -47,7 +47,10 @@ export async function guard({ consume = true } = {}): Promise<
 
 export const badRequest = () => json(400, { error: "invalid_request" });
 
-/** Alirkan jawaban Gemini sebagai teks biasa. Kuota yang terpakai ikut di header untuk UI. */
+/**
+ * Alirkan jawaban Gemini sebagai teks biasa. Kuota yang terpakai ikut di header untuk UI.
+ * Bila Gemini gagal atau stream putus sebelum jawaban lengkap, satu kuota dikembalikan lewat refund_quota.
+ */
 export async function streamGemini(
   contents: Content[],
   quota: { used: number; resetAt: string },
@@ -55,6 +58,12 @@ export async function streamGemini(
   /** Dipanggil sekali setelah jawaban lengkap, mis. untuk menyimpan ke chat_messages (M4). */
   onDone?: (text: string) => Promise<void>,
 ): Promise<Response> {
+  // Klien dibuat selagi masih di dalam request: setelah Response dikirim cookies() tidak tersedia.
+  const supabase = await createClient();
+  const refund = async () => {
+    const { error } = await supabase.rpc("refund_quota");
+    if (error) console.error("refund_quota", error);
+  };
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   let stream;
   try {
@@ -69,6 +78,7 @@ export async function streamGemini(
     });
   } catch (e) {
     console.error("gemini", e);
+    await refund();
     return json(502, { error: "ai_failed" });
   }
 
@@ -76,16 +86,20 @@ export async function streamGemini(
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       let full = "";
+      let streamed = false;
       try {
         for await (const chunk of stream)
           if (chunk.text) {
             full += chunk.text;
             controller.enqueue(encoder.encode(chunk.text));
           }
+        streamed = true;
         if (onDone && full.trim()) await onDone(full);
         controller.close();
       } catch (e) {
         console.error("gemini stream", e);
+        // Gagal di onDone (jawaban sudah lengkap terkirim) tidak dikembalikan.
+        if (!streamed) await refund();
         controller.error(e);
       }
     },
