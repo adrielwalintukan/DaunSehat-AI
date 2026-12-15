@@ -100,7 +100,10 @@ export function AiPanel({ source }: { source: AiSource }) {
       setStatus({
         kind: "error",
         message:
-          e instanceof Error ? e.message : "Penjelasan AI gagal. Coba lagi.",
+          // Selain AiError (mis. stream putus karena Gemini 503), pesan bawaan browser berbahasa Inggris.
+          e instanceof AiError
+            ? e.message
+            : "Jawaban AI terputus. Coba lagi sebentar lagi.",
         login: e instanceof AiError && e.status === 401,
       });
     }
