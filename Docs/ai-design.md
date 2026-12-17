@@ -47,7 +47,7 @@ Implementasi M3 (`web/src/features/insight/request.ts`, prompt `v2`):
 
 ## 4. Kuota
 
-`consume_quota(20)` dipanggil Route Handler dengan sesi pengguna (bukan service role) sebelum setiap insight dan setiap pesan chat. Fungsi memakai `auth.uid()`, jadi tidak bisa menghitung kuota akun lain, dan mengembalikan `allowed`, `used`, `reset_at` (00.00 WITA berikutnya). `allowed = false` → 429 `quota_exceeded` dengan waktu reset. Validasi daun tidak memakai kuota pengguna, tetapi `/api/scans` dibatasi 30 permintaan per jam per akun. Kuota dipotong sebelum Gemini dipanggil, jadi jawaban yang terputus (mis. Gemini 503 di tengah stream) tetap menghabiskan satu kuota.
+`consume_quota(20)` dipanggil Route Handler dengan sesi pengguna (bukan service role) sebelum setiap insight dan setiap pesan chat. Fungsi memakai `auth.uid()`, jadi tidak bisa menghitung kuota akun lain, dan mengembalikan `allowed`, `used`, `reset_at` (00.00 WITA berikutnya). `allowed = false` → 429 `quota_exceeded` dengan waktu reset. Validasi daun tidak memakai kuota pengguna, tetapi `/api/scans` dibatasi 30 permintaan per jam per akun.
 
 ## 5. Evaluasi prompt
 
