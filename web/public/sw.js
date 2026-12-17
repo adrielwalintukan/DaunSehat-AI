@@ -5,7 +5,7 @@
 // - /api/* dan halaman pribadi (riwayat, lahan, akun): tidak pernah disimpan di cache.
 // Naikkan VERSION bila daftar di bawah berubah.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES_CACHE = `pages-${VERSION}`;
 const STATIC_CACHE = `static-${VERSION}`;
 const MODEL_CACHE = "model";
@@ -24,9 +24,10 @@ self.addEventListener("install", (event) => {
           if (!res.ok) continue;
           await pages.put(page, res.clone());
           // Ambil JS/CSS yang dirujuk halaman, supaya halaman bisa hidup tanpa jaringan.
+          // "\" dikecualikan: payload RSC menulis \"/_next/...\", dan tanpa itu tiap aset tersimpan dua kali (".../x.js/").
           const html = await res.text();
           const assets = new Set(
-            [...html.matchAll(/["'](\/_next\/static\/[^"'\s?#]+)/g)].map(
+            [...html.matchAll(/["'](\/_next\/static\/[^"'\\\s?#]+)/g)].map(
               (m) => m[1],
             ),
           );

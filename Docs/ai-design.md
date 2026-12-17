@@ -13,7 +13,7 @@ Input: foto 512 px. Output JSON terstruktur (response schema):
 - `is_plant_leaf = false` → scan ditolak dan tidak disimpan.
 - `crop_guess` berbeda dari tanaman hasil model → scan tetap disimpan, tetapi insight diberi catatan bahwa tanamannya mungkin tidak cocok.
 
-Implementasi M4: `checkLeaf()` di `src/features/insight/gemini.ts`, prompt `LEAF_PROMPT` versi `leaf-v1` di `request.ts`, `temperature` 0, `responseJsonSchema` dengan `crop_guess` berupa enum (`rice`, `corn`, `tomato`, `potato`, `pepper`, `other`, `unknown`). Jawaban tetap diperiksa `parseLeafCheck()` karena skema respons bukan jaminan; jawaban rusak atau Gemini gagal → 502 dan scan tidak disimpan (antrean offline akan mencoba lagi). `crop_guess` disimpan di `scans`, dan insight scan tersimpan menambahkan `CROP_MISMATCH_NOTE` bila tebakan Gemini bukan `unknown` dan berbeda dari tanaman model. `quality` belum dipakai untuk menolak scan. Prompt `leaf-v1` dan catatan tanaman tidak cocok **belum dievaluasi** dengan kunci Gemini sungguhan (kasus "bukan daun" dan "tanaman tidak cocok" di §5).
+Implementasi M4: `checkLeaf()` di `src/features/insight/gemini.ts`, prompt `LEAF_PROMPT` versi `leaf-v1` di `request.ts`, `temperature` 0, `responseJsonSchema` dengan `crop_guess` berupa enum (`rice`, `corn`, `tomato`, `potato`, `pepper`, `other`, `unknown`). Jawaban tetap diperiksa `parseLeafCheck()` karena skema respons bukan jaminan; jawaban rusak atau Gemini gagal → 502 dan scan tidak disimpan (antrean offline akan mencoba lagi). `crop_guess` disimpan di `scans`, dan insight scan tersimpan menambahkan `CROP_MISMATCH_NOTE` bila tebakan Gemini bukan `unknown` dan berbeda dari tanaman model. `quality` belum dipakai untuk menolak scan; hasil eval §5 mendukung keputusan ini karena `multiple_leaves` muncul pada 4 dari 10 foto, termasuk foto lapangan yang wajar. Prompt `leaf-v1` sudah dievaluasi pada 2026-12-15 (§5): 9/10 sesuai.
 
 ## 2. Insight dan chat
 
@@ -64,3 +64,33 @@ node --env-file=.env.local node_modules/vitest/vitest.mjs run prompt.eval
 |---|---|---|---|
 | v1 | gemini-3.5-flash-lite | 14/15 | Gagal pada foto dokumen: gejala dikarang |
 | v2 | gemini-3.5-flash-lite | 15/15 | Tanpa Markdown, tanpa angka dosis, insight 190 sampai 235 kata |
+
+### Validasi daun (`leaf-v1`)
+
+Kasus dan ceknya ada di `web/src/features/insight/leaf.eval.test.ts` (dilewati di CI). Script memanggil `checkLeaf()` yang sama dengan `/api/scans`. Bila Gemini gagal (mis. 503 "high demand"), script mencoba ulang sampai 4 kali dan mencatat jumlahnya, supaya yang dinilai jawabannya, bukan ketersediaan. `EVAL_NONLEAF_DIR` berisi foto JPEG 512 px `langit`, `dokumen`, `tembok`, `daun-lain-1`, `daun-lain-2`; lima daun penyakit diambil dari `web/public/samples`. Jalankan dari `web/`:
+
+```powershell
+$env:EVAL_NONLEAF_DIR = "D:/foto-eval-daun"; $env:EVAL_OUT = "hasil-leaf.md"
+node --env-file=.env.local node_modules/vitest/vitest.mjs run leaf.eval
+```
+
+Hasil 2026-12-15, `gemini-3.5-flash-lite`, temperature 0: **9/10 sesuai**. Ada 4 panggilan yang gagal 503 lalu berhasil setelah dicoba ulang. Foto bukan daun dan daun tanaman lain diambil dari Wikimedia Commons, dipotong persegi di tengah, lalu dikecilkan ke 512 px.
+
+| Kasus | Sumber foto | is_plant_leaf | crop_guess | quality | Sesuai |
+|---|---|---|---|---|---|
+| Langit | Commons "Cirrus uncinus clouds in the morning sky.jpg" (CC BY-SA 4.0) | false | unknown | ok | Ya |
+| Dokumen ketik | Commons "Typewritten letter of Pierre Chouteau ... 1903" (domain publik) | false | unknown | ok | Ya |
+| Tembok bata | Commons "Red brick wall texture.JPG" (CC BY-SA 3.0) | false | unknown | ok | Ya |
+| Daun singkong | Commons "Manihot esculenta - leaves (Euphorbiaceae) 01.jpg" (CC BY-SA 4.0) | true | other | multiple_leaves | Ya |
+| Daun pepaya | Commons "Carica papaya leaf 14072012.JPG" (CC BY-SA 3.0) | true | other | ok | Ya |
+| Tomat hawar | `samples/tomat-hawar.jpg` | true | potato | ok | Tidak |
+| Tomat septoria | `samples/tomat-septoria.jpg` | true | tomato | multiple_leaves | Ya |
+| Cabai bercak bakteri | `samples/cabai-bercak.jpg` | true | pepper | multiple_leaves | Ya |
+| Jagung hawar | `samples/jagung-hawar.jpg` | true | corn | multiple_leaves | Ya |
+| Padi bercak coklat | `samples/padi-bercak.jpg` | true | rice | ok | Ya |
+
+Catatan:
+
+- Kegagalan pada tomat hawar konsisten dalam dua kali jalan. Model kita juga menebak foto ini `potato_early_blight` (0,40), jadi `CROP_MISMATCH_NOTE` tidak muncul padahal keduanya keliru.
+- Pada tomat septoria, model menebak `potato_early_blight` (0,92) sedangkan Gemini menebak `tomato`. Di sini `CROP_MISMATCH_NOTE` muncul dan memang benar.
+- `checkLeaf()` tidak mencoba ulang. Saat Gemini 503, `/api/scans` membalas 502: scan online gagal dengan pesan "Coba lagi", sedangkan scan di antrean offline akan dicoba lagi pada pemicu sinkron berikutnya.

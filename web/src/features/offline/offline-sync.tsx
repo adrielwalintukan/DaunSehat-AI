@@ -23,6 +23,7 @@ export function OfflineSync() {
   const [stopped, setStopped] = useState<SyncOutcome["stopped"]>();
   const [rejected, setRejected] = useState<SyncOutcome["rejected"]>([]);
   const running = useRef(false);
+  const lastStop = useRef<SyncOutcome["stopped"]>(undefined);
 
   const refresh = useCallback(async () => {
     setPending((await queueStore.values().catch(() => [])).length);
@@ -31,12 +32,14 @@ export function OfflineSync() {
   const sync = useCallback(async () => {
     if (running.current) return;
     if (!navigator.onLine) {
+      lastStop.current = "offline";
       setStopped("offline");
       return;
     }
     running.current = true;
     try {
       const out = await syncQueue(queueStore, sendQueued);
+      lastStop.current = out.stopped;
       setStopped(out.stopped);
       if (out.rejected.length) setRejected((r) => [...r, ...out.rejected]);
     } catch {
@@ -61,7 +64,14 @@ export function OfflineSync() {
     window.addEventListener(QUEUE_EVENT, onQueue);
     document.addEventListener("visibilitychange", onVisible);
     queueMicrotask(() => refresh().then(sync)); // kirim antrean yang tertinggal dari kunjungan sebelumnya
+    // navigator.onLine bisa tetap true walau internet putus (Wi-Fi tanpa internet), sehingga event "online"
+    // tidak pernah datang. Selama kiriman terakhir gagal karena jaringan, coba lagi berkala.
+    const retry = setInterval(
+      () => lastStop.current === "offline" && sync(),
+      30_000,
+    );
     return () => {
+      clearInterval(retry);
       window.removeEventListener("online", sync);
       window.removeEventListener(QUEUE_EVENT, onQueue);
       document.removeEventListener("visibilitychange", onVisible);
