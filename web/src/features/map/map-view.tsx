@@ -67,9 +67,11 @@ export function MapView() {
   }, []);
 
   const cells = state.kind === "ready" ? state.cells : undefined;
+  const empty = cells?.length === 0;
 
   useEffect(() => {
-    if (!cells || !box.current) return;
+    // Tanpa sel, MapLibre (~800 KB JS) tidak dimuat sama sekali: peta kosong tidak memberi informasi.
+    if (!cells?.length || !box.current) return;
     let map: MapLibre | undefined;
     let cancelled = false;
     import("maplibre-gl")
@@ -140,30 +142,36 @@ export function MapView() {
 
   return (
     <div className="space-y-6">
+      {/* Ukuran kotak tetap sejak awal, jadi hasil fetch tidak menggeser halaman. */}
       <div
         ref={box}
-        role="img"
-        aria-label="Peta sebaran penyakit daun di Indonesia. Rincian yang sama ada di daftar di bawah peta."
-        className={`aspect-[4/3] w-full overflow-hidden rounded-card bg-paper-2 md:aspect-[16/9] ${mapFailed ? "hidden" : ""}`}
-      />
+        role={empty ? undefined : "img"}
+        aria-label={
+          empty
+            ? undefined
+            : "Peta sebaran penyakit daun di Indonesia. Rincian yang sama ada di daftar di bawah peta."
+        }
+        className={`grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-card bg-paper-2 md:aspect-[16/9] ${mapFailed ? "hidden" : ""}`}
+      >
+        {state.kind === "loading" && (
+          <p className="text-muted">Memuat data peta…</p>
+        )}
+        {empty && (
+          <p className="max-w-prose p-4 text-center">
+            Belum ada wilayah dengan laporan dari sedikitnya tiga pengguna dalam
+            90 hari terakhir.
+          </p>
+        )}
+      </div>
       {mapFailed && (
         <p className="text-sm text-muted">
           Gambar peta tidak bisa dimuat. Daftar di bawah tetap berisi data yang
           sama.
         </p>
       )}
-      {state.kind === "loading" && (
-        <p className="text-muted">Memuat data peta…</p>
-      )}
       {state.kind === "error" && (
         <p role="alert" className="rounded-card bg-clay p-4">
           {state.message}
-        </p>
-      )}
-      {cells && cells.length === 0 && (
-        <p className="rounded-card bg-paper-2 p-4">
-          Belum ada wilayah dengan laporan dari sedikitnya tiga pengguna dalam
-          90 hari terakhir.
         </p>
       )}
       {cells && cells.length > 0 && (

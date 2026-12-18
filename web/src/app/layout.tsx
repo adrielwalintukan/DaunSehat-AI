@@ -51,7 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-display text-xl text-ink no-underline">
             DaunSehat AI
           </Link>
-          <nav aria-label="Utama" className="flex gap-5 text-sm">
+          {/* Di HP nav selalu di baris sendiri, supaya tautan akun yang dimuat belakangan tidak menggeser halaman (CLS). */}
+          <nav
+            aria-label="Utama"
+            className="flex w-full gap-5 text-sm sm:w-auto"
+          >
             <Link href="/scan">Scan</Link>
             <Link href="/peta">Peta</Link>
             <Link href="/tentang-model">Tentang model</Link>

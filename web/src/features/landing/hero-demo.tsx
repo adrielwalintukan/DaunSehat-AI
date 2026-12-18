@@ -2,6 +2,7 @@
 
 import { MotionConfig, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 
 import { SAMPLES } from "@/features/samples/samples";
 import { CATALOG, CROP_NAME, confidenceWords } from "@/features/scan/catalog";
@@ -14,6 +15,8 @@ const SWEEP_MS = 1600; // tiga sapuan --dur-long
 
 /** Demo scan di hero: hasil nyata model untuk satu foto contoh, diputar sekali saat terlihat. */
 export function HeroDemo() {
+  // Foto ini elemen LCP di landing: minta lebih awal dengan prioritas tinggi.
+  preload(SAMPLE.photo, { as: "image", fetchPriority: "high" });
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
   const reduced = useReducedMotion();
