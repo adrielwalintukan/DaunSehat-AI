@@ -168,7 +168,7 @@ scan_rate    (user_id uuid, hour timestamptz, count int, primary key (user_id, h
 - **Service worker** (`web/public/sw.js`, ditulis tangan, didaftarkan `OfflineSync` hanya di build production):
   - Saat install: menyimpan halaman `/`, `/scan`, `/tentang-model` dan semua `/_next/static/*` yang dirujuk HTML-nya. Regex pengambil aset mengecualikan `\` karena payload RSC di HTML menulis `\"/_next/...\"`; di `v1` hal ini membuat tiap aset terunduh dan tersimpan dua kali (`.../x.js/`). Nama cache memakai `VERSION` (sekarang `v2`); cache lama dihapus saat `activate`, kecuali cache `model`.
   - Halaman publik tersebut: `stale-while-revalidate`. Halaman lain: jaringan dulu, bila gagal tampil halaman "Tidak ada internet" dengan tautan ke Scan. Halaman pribadi (`/riwayat`, `/lahan`, `/akun`) tidak pernah disimpan di cache.
-  - `/_next/static`, `/ort`, `/samples`, `/icons`: `cache-first` (nama berkas sudah memuat hash).
+  - `/_next/static`, `/ort`, `/samples`, `/icons`: `cache-first` (nama berkas sudah memuat hash). Daftar "Coba contoh" menampilkan thumbnail 128 px (`/samples/thumb/`, sekitar 5 KB per foto); foto 512 px baru diunduh, lalu disimpan di cache, saat contoh itu dipilih. Akibatnya contoh yang belum pernah dipilih saat online tidak bisa dipakai offline.
   - Model (`model.onnx`, `classifier.json`, `model_card.json` dari `huggingface.co` atau `/model`): `cache-first` di cache `model`. URL memuat hash commit; saat berkas dengan nama sama dari commit lain disimpan, versi lama dihapus.
   - `/api/*`: tidak disentuh (network-only).
   - `/sw.js` dikirim dengan `Cache-Control: no-cache` (`next.config.ts`).

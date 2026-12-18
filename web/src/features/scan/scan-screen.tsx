@@ -158,7 +158,7 @@ export function ScanScreen() {
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- thumbnail kecil statis */}
                       <img
-                        src={s.photo}
+                        src={s.photo.replace("/samples/", "/samples/thumb/")}
                         alt=""
                         className="size-full object-cover"
                       />

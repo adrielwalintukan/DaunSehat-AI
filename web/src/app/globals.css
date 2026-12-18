@@ -28,6 +28,29 @@
   --radius-card: 4px;
 }
 
+/* Tema gelap (Docs/design-system.md §10): latar tinta hijau tua, teks oat, aksen hijau pucat. Hanya token yang
+   diganti; kontras teks semua di atas 7:1. --heat-* tidak diganti karena ditumpuk di atas foto. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: oklch(21% 0.035 152);
+    --color-paper-2: oklch(25.5% 0.04 152);
+    --color-paper-3: oklch(30% 0.042 150);
+    --color-ink: oklch(95.8% 0.024 90);
+    --color-ink-2: oklch(89% 0.026 95);
+    --color-muted: oklch(76% 0.03 125);
+    --color-rule: oklch(36% 0.035 148);
+    --color-rule-2: oklch(52% 0.04 140);
+    --color-accent: oklch(84% 0.09 135);
+    --color-accent-hover: oklch(78% 0.095 135);
+    --color-accent-ink: oklch(21% 0.035 152);
+    --color-focus: oklch(84% 0.09 135);
+    --color-moss: oklch(84% 0.09 135 / 0.12);
+    --color-clay: oklch(72% 0.12 46 / 0.16);
+    --color-unsure: oklch(78% 0.11 55);
+  }
+}
+
 :root {
   --radius-pill: 999px;
   --dur-short: 160ms;
@@ -86,6 +109,14 @@ a {
 
 a:hover {
   text-decoration-color: var(--color-accent);
+}
+
+/* Tautan di dalam kalimat wajib bergaris bawah, bukan hanya beda warna (WCAG 1.4.1). Di layer base supaya
+   kelas no-underline tetap menang; tautan navigasi di luar paragraf tidak terdampak. */
+@layer base {
+  :where(p, figcaption, dd, td) a {
+    text-decoration-line: underline;
+  }
 }
 
 :focus-visible {

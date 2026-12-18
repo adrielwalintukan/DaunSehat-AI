@@ -13,6 +13,13 @@ Setiap milestone dikerjakan lewat Issue + PR ke `development`, seperti DentaVisi
 | **M6 PWA & offline** | Manifest, `sw.js`, cache model, antrean IndexedDB + sinkron | US-5 lulus dalam mode pesawat |
 | **M7 Polish & deploy** | i18n ID/EN, tema, audit a11y/kontras/performa, landing, Privasi. Deploy (Vercel + Supabase) **hanya bila pemilik memutuskan** | Lighthouse PWA/a11y lulus; deploy opsional |
 
+### Status M7 (2026-12-18)
+
+- Selesai: tema gelap mengikuti setelan perangkat ([design-system.md §10](design-system.md#10-tema-gelap-m7)), tautan di dalam kalimat bergaris bawah, thumbnail 128 px untuk "Coba contoh". Landing dan Privasi sudah ada sejak M4-M6.
+- Lighthouse 12 (build production lokal, profil HP bawaan): aksesibilitas 100 di `/`, `/scan`, `/peta`, `/masuk`, `/tentang-model`, `/privasi`. Performa `/scan` naik dari 52 ke 83 setelah thumbnail. Performa `/` masih 72 dan `/peta` 67; yang paling berat adalah JS MapLibre dan demo hero. Lighthouse 12 tidak lagi punya kategori PWA, jadi syarat PWA dicek manual: manifest, `sw.js`, dan mode offline sudah lulus di uji M6.
+- `sloplint` Hallmark: 0 FAIL di `/`, `/scan`, `/peta`.
+- Belum: i18n ID/EN (perlu keputusan apakah tetap di M7), nama produk final, dan deploy (keputusan pemilik).
+
 ## Keputusan yang masih terbuka
 
 | Keputusan | Kapan diputuskan |
