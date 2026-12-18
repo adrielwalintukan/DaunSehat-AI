@@ -9,6 +9,7 @@ import { toGeoJson, type MapCell } from "./map-data";
 
 // Tile gratis tanpa API key (Docs/architecture.md §2). Bila gagal dimuat, daftar di bawah peta tetap ada.
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
+const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
 const INDONESIA_CENTER: [number, number] = [118, -2];
 
 type State =
@@ -76,7 +77,9 @@ export function MapView() {
         if (cancelled || !box.current) return;
         map = new maplibre.Map({
           container: box.current,
-          style: STYLE,
+          style: matchMedia("(prefers-color-scheme: dark)").matches
+            ? STYLE_DARK
+            : STYLE,
           center: INDONESIA_CENTER,
           zoom: 3.6,
           attributionControl: { compact: true },

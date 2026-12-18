@@ -32,7 +32,13 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#f3eedd" };
+// Warna token --color-paper terang dan gelap (globals.css), dalam hex.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3eedd" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1d10" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

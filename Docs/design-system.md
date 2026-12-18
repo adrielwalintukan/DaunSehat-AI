@@ -26,6 +26,7 @@ Berlaku untuk setiap halaman dan komponen, tanpa pengecualian:
 12. Pada 1280 × 800, judul hero, satu kalimat, dan tombol utama terlihat tanpa scroll.
 13. Sekitar 80 kata per layar. Hero hanya berisi judul, satu kalimat, dan tombolnya.
 14. Kontainer dibatasi lebar dan berada di tengah; di 1920 px yang melebar adalah marginnya, bukan teks dan grid.
+15. Tautan di dalam kalimat (`p`, `figcaption`, `dd`, `td`) selalu bergaris bawah, bukan hanya beda warna (WCAG 1.4.1). Aturannya ada di `@layer base` di `globals.css`, sehingga kelas `no-underline` tetap bisa menimpanya.
 
 Sebelum PR UI dibuka, halaman diperiksa dengan `sloplint` milik Hallmark (`node <skill-dir>/scripts/sloplint.mjs --url http://localhost:3000/<route> --render`), dan setiap `FAIL` diperbaiki.
 
@@ -162,3 +163,5 @@ Tidak ada parallax, efek mengetik pada judul, kursor kustom, atau elemen yang me
 ## 10. Tema gelap (M7)
 
 Dasarnya tinta hijau tua (`--color-ink`) sebagai latar dan oat sebagai teks, dengan `--color-accent-2` (hijau pucat) menggantikan aksen. Hanya token yang diganti, komponen tidak.
+
+Implementasi M7 (`web/src/app/globals.css`): blok `@media (prefers-color-scheme: dark)` mengganti token warna di `:root` dan memasang `color-scheme: dark`, jadi tema mengikuti setelan HP atau browser. Belum ada tombol pilih tema manual. Kontras teks dihitung dari nilai oklch: semua pasangan teks dan latar di tema gelap ≥ 7:1, misalnya `ink-2` di `paper` 12,7:1, `muted` di `paper-2` 7,3:1, dan `accent-ink` di `accent` 11:1. `--heat-*` sengaja tidak diganti karena ditumpuk di atas foto. Di luar token, ada dua penyesuaian: `themeColor` di `layout.tsx` punya varian gelap (`#0b1d10`), dan peta memakai gaya OpenFreeMap `dark` saat tema gelap aktif.
